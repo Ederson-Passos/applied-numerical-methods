@@ -14,6 +14,7 @@ Princípios arquiteturais deste pacote:
 import importlib
 from . import style as _style
 from . import tidal_forcing as _tidal_forcing
+from . import cg_convergence as _cg_convergence
 from .style import RESULTS_FIGURES_DIR, PALETTE_RESULTS, save_result_figure
 
 
@@ -28,9 +29,21 @@ def plot_tidal_boundary_forcing(*args, **kwargs):
     return _tidal_forcing.plot_tidal_boundary_forcing(*args, **kwargs)
 
 
+def plot_cg_convergence(*args, **kwargs):
+    """
+    Recarrega os módulos de estilo e visualização a partir do disco e executa
+    `cg_convergence.plot_cg_convergence`, garantindo que modificações na função
+    sobrescrevam imediatamente as imagens em `figures/results/`.
+    """
+    importlib.reload(_style)
+    importlib.reload(_cg_convergence)
+    return _cg_convergence.plot_cg_convergence(*args, **kwargs)
+
+
 __all__ = [
     "RESULTS_FIGURES_DIR",
     "PALETTE_RESULTS",
     "save_result_figure",
     "plot_tidal_boundary_forcing",
+    "plot_cg_convergence",
 ]
