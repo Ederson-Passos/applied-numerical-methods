@@ -47,6 +47,13 @@ def plot_power_method_convergence(*args, **kwargs):
     return _spectral_analysis.plot_power_method_convergence(*args, **kwargs)
 
 
+def plot_inverse_power_convergence(*args, **kwargs):
+    """Recarrega e executa `spectral_analysis.plot_inverse_power_convergence`."""
+    importlib.reload(_style)
+    importlib.reload(_spectral_analysis)
+    return _spectral_analysis.plot_inverse_power_convergence(*args, **kwargs)
+
+
 __all__ = [
     "RESULTS_FIGURES_DIR",
     "PALETTE_RESULTS",
@@ -56,6 +63,7 @@ __all__ = [
     "plot_velocity_cell_centered",
     "plot_first_step_velocity",
     "plot_power_method_convergence",
+    "plot_inverse_power_convergence",
     "spectral_analysis",
 ]
 

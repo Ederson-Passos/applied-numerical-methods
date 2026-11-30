@@ -1677,3 +1677,344 @@ def plot_power_method_convergence(
         plt.close(fig)
         return saved
 
+
+# ==============================================================================
+# 8. CONVERGÊNCIA DO MÉTODO DA POTÊNCIA INVERSA (ETAPA 4.4.2)
+# ==============================================================================
+def plot_inverse_power_convergence(
+    inverse_result_coarse,
+    lambda_min_coarse,
+    inverse_result_fine,
+    lambda_min_fine,
+    tol=1e-10,
+    inner_tol=1e-12,
+    ref_error_tol=1e-7,
+    output_stem="swe_inverse_power_convergence",
+    save_formats=("png", "svg", "pdf"),
+    show=True,
+):
+    """
+    Visualiza a convergência do Método da Potência Inversa (com sistemas internos
+    resolvidos via Gradiente Conjugado Matrix-Free e warm start) nas malhas grossa
+    (40 × 20) e fina (120 × 60), seguindo a mesma arquitetura editorial de
+    pequenos múltiplos alinhados de Edward Tufte:
+      (a) Erro relativo do quociente de Rayleigh |lambda_k - lambda_min| / lambda_min,
+          destacando a convergência quadrática O((lambda_1/lambda_2)^{2k}), os
+          patamares impostos pela tolerância interna do CG (inner_tol = 10^-12) e,
+          em lente superior direita, a redução das iterações internas do CG por
+          passo externo graças ao warm start.
+      (b) Resíduo relativo do par próprio ||Ax_k - lambda_k x_k||_2 / ||Ax_k||_2,
+          evidenciando a quase invariança da separação espectral inferior
+          (1 - lambda_1/lambda_2 ≈ 1,27e-2 vs. 1,25e-2) sob refinamento de malha.
+
+    Salva automaticamente em `docs/computational_work/figures/results/swe_inverse_power_convergence.{png,svg,pdf}`.
+    """
+    eig_c = np.asarray(inverse_result_coarse["eigenvalue_history"], dtype=np.float64)
+    eig_f = np.asarray(inverse_result_fine["eigenvalue_history"], dtype=np.float64)
+    res_c = np.asarray(inverse_result_coarse["relative_residual_history"], dtype=np.float64)
+    res_f = np.asarray(inverse_result_fine["relative_residual_history"], dtype=np.float64)
+    inn_c = np.asarray(inverse_result_coarse.get("inner_iterations_history", []), dtype=np.float64)
+    inn_f = np.asarray(inverse_result_fine.get("inner_iterations_history", []), dtype=np.float64)
+
+    err_c = np.maximum(np.abs(eig_c - float(lambda_min_coarse)) / abs(float(lambda_min_coarse)), 1e-16)
+    err_f = np.maximum(np.abs(eig_f - float(lambda_min_fine)) / abs(float(lambda_min_fine)), 1e-16)
+
+    k_c = np.arange(1, err_c.size + 1, dtype=int)
+    k_f = np.arange(1, err_f.size + 1, dtype=int)
+    n_it_c = int(k_c[-1])
+    n_it_f = int(k_f[-1])
+
+    fmt_int_pt = FuncFormatter(
+        lambda val, _pos: f"{int(round(val)):,}".replace(",", ".") if val >= 0 else ""
+    )
+    n_it_c_str = f"{n_it_c:,}".replace(",", ".")
+    n_it_f_str = f"{n_it_f:,}".replace(",", ".")
+
+    tot_inn_c = int(inverse_result_coarse.get("total_inner_iterations", int(np.sum(inn_c))))
+    tot_inn_f = int(inverse_result_fine.get("total_inner_iterations", int(np.sum(inn_f))))
+    tot_c_str = f"{tot_inn_c:,}".replace(",", ".")
+    tot_f_str = f"{tot_inn_f:,}".replace(",", ".")
+
+    with plt.rc_context(rc_tufte_context()):
+        fig, (ax_err, ax_res) = plt.subplots(
+            2,
+            1,
+            figsize=(10.4, 7.95),
+            dpi=180,
+            sharex=True,
+            gridspec_kw={"height_ratios": [1.08, 1.0], "hspace": 0.23},
+        )
+
+        fig.suptitle(
+            "Convergência do Método da Potência Inversa — Soluções Internas via CG Matrix-Free",
+            x=0.095,
+            y=0.972,
+            ha="left",
+            fontsize=12.2,
+            fontweight="bold",
+            color=P["ink_primary"],
+        )
+        fig.text(
+            0.095,
+            0.936,
+            r"Quase invariança da razão espectral inferior $\rho_{\mathrm{inv}} = \lambda_1/\lambda_2 \approx 0{,}987$ "
+            rf"sob refinamento espacial (${n_it_c_str}$ vs. ${n_it_f_str}$ iterações externas; $\mathrm{{tol}}_{{\mathrm{{CG}}}} = 10^{{{int(round(np.log10(inner_tol)))}}}$)",
+            ha="left",
+            fontsize=9.1,
+            color=P["ink_secondary"],
+        )
+
+        for ax in (ax_err, ax_res):
+            style_tufte_axes(ax, grid=True)
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(LogLocator(base=10.0, numticks=10))
+            ax.xaxis.set_major_formatter(fmt_int_pt)
+            ax.axvline(n_it_c, color=P["navy_deep"], lw=0.85, ls="--", alpha=0.38, zorder=2)
+            ax.axvline(n_it_f, color=P["terracotta"], lw=0.85, ls="--", alpha=0.38, zorder=2)
+            ax.tick_params(axis="both", labelsize=9.0)
+
+        # ======================================================================
+        # PAINEL (a): Erro Relativo de lambda_min (Quociente de Rayleigh)
+        # ======================================================================
+        ax_err.axhline(ref_error_tol, color=P["amber_acc"], lw=0.95, ls=":", alpha=0.85, zorder=2)
+        exp_ref = int(round(np.log10(ref_error_tol)))
+        ax_err.text(
+            45,
+            ref_error_tol * 0.52,
+            rf"Tolerância de validação ($10^{{{exp_ref}}}$)",
+            fontsize=8.15,
+            color=P["amber_acc"],
+            ha="left",
+            va="top",
+            bbox=dict(boxstyle="square,pad=0.12", facecolor=P["panel_bg"], edgecolor="none", alpha=0.94),
+            zorder=4,
+        )
+
+        # Faixa sutil indicando o piso de exatidão imposto pelo CG interno inexato (inner_tol = 10^-12)
+        ax_err.axhspan(1e-16, 2.5e-13, color=P["wall_shade"], alpha=0.48, zorder=1)
+        ax_err.text(
+            45,
+            2.4e-16,
+            rf"Piso de exatidão da iteração inversa inexata ($\mathrm{{tol}}_{{\mathrm{{interno}}}} = 10^{{{int(round(np.log10(inner_tol)))}}}$)",
+            fontsize=7.95,
+            fontstyle="italic",
+            color=P["ink_muted"],
+            ha="left",
+            va="bottom",
+            zorder=4,
+        )
+
+        ax_err.plot(
+            k_c,
+            err_c,
+            color=P["navy_deep"],
+            linewidth=2.05,
+            label=f"Malha grossa ($40\\times 20$, $k = {n_it_c_str}$)",
+            zorder=5,
+        )
+        ax_err.plot(
+            k_f,
+            err_f,
+            color=P["terracotta"],
+            linewidth=1.95,
+            label=f"Malha fina ($120\\times 60$, $k = {n_it_f_str}$)",
+            zorder=4,
+        )
+
+        ax_err.plot(n_it_c, err_c[-1], "o", markersize=5.4, color=P["navy_deep"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+        ax_err.plot(n_it_f, err_f[-1], "s", markersize=5.2, color=P["terracotta"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+
+        ax_err.annotate(
+            rf"$k = {n_it_c_str}$: erro $= {_fmt_sci_tex(err_c[-1], 2)}$",
+            xy=(n_it_c, err_c[-1]),
+            xytext=(1355, 1.8e-16),
+            ha="right",
+            va="bottom",
+            fontsize=8.3,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.14"),
+            zorder=8,
+        )
+        ax_err.annotate(
+            rf"$k = {n_it_f_str}$: erro $= {_fmt_sci_tex(err_f[-1], 2)}$",
+            xy=(n_it_f, err_f[-1]),
+            xytext=(1475, 2.2e-11),
+            ha="right",
+            fontsize=8.3,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=-0.12"),
+            zorder=8,
+        )
+
+        # Lente superior direita: custo interno do CG por passo externo (efeito do warm start)
+        if inn_c.size > 0 and inn_f.size > 0:
+            ax_err.add_patch(
+                Rectangle(
+                    (0.505, 0.395),
+                    0.485,
+                    0.585,
+                    transform=ax_err.transAxes,
+                    facecolor=P["panel_bg"],
+                    edgecolor=P["grid_line"],
+                    linewidth=0.70,
+                    alpha=0.97,
+                    zorder=5,
+                )
+            )
+            ax_ins = ax_err.inset_axes([0.562, 0.490, 0.410, 0.422], zorder=6)
+            style_tufte_axes(ax_ins, grid=True)
+            ax_ins.xaxis.set_major_formatter(fmt_int_pt)
+            ax_ins.plot(k_c, inn_c, color=P["navy_deep"], lw=1.55, zorder=5)
+            ax_ins.plot(k_f, inn_f, color=P["terracotta"], lw=1.45, zorder=4)
+
+            mean_c = float(np.mean(inn_c))
+            mean_f = float(np.mean(inn_f))
+            ax_ins.text(
+                0.97,
+                0.93,
+                f"Total CG (com warm start):\n"
+                f"Fina: ${tot_f_str}$ (méd. ${_fmt_pt_tex(mean_f, 1)}$/passo)\n"
+                f"Grossa: ${tot_c_str}$ (méd. ${_fmt_pt_tex(mean_c, 1)}$/passo)",
+                transform=ax_ins.transAxes,
+                ha="right",
+                va="top",
+                fontsize=7.35,
+                color=P["ink_secondary"],
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["legend_bg"], edgecolor=P["grid_line"], lw=0.60, alpha=0.95),
+                zorder=7,
+            )
+            ax_ins.set_xlim(0, max(n_it_c, n_it_f) * 1.03)
+            ax_ins.set_ylim(0, max(float(np.max(inn_c)), float(np.max(inn_f))) * 1.08)
+            ax_ins.set_xticks([0, 500, 1000, 1500])
+            ax_ins.tick_params(labelsize=7.55)
+            set_crisp_title(
+                ax_ins,
+                "Iterações internas do CG por passo externo",
+                fontsize=8.15,
+                pad=4,
+            )
+
+        ax_err.set_ylim(4e-17, 8.0)
+        ax_err.set_ylabel(
+            r"Erro relativo $|\lambda_k - \lambda_{\min}| / \lambda_{\min}$",
+            fontsize=9.9,
+            color=P["ink_primary"],
+            labelpad=6,
+        )
+        set_crisp_title(
+            ax_err,
+            r"(a) Erro relativo do quociente de Rayleigh ($\lambda_k = x_k^T A x_k$)",
+            fontsize=10.4,
+            pad=7,
+        )
+
+        # ======================================================================
+        # PAINEL (b): Resíduo Relativo do Par Próprio (Critério de Parada)
+        # ======================================================================
+        ax_res.axhline(tol, color=P["teal_mid"], lw=1.15, ls="-.", alpha=0.92, zorder=3)
+        exp_tol = int(round(np.log10(tol)))
+        ax_res.text(
+            60,
+            tol * 1.75,
+            rf"Critério de parada externo ($\mathrm{{tol}} = 10^{{{exp_tol}}}$)",
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["teal_mid"],
+            ha="left",
+            va="bottom",
+            bbox=dict(boxstyle="square,pad=0.12", facecolor=P["panel_bg"], edgecolor="none", alpha=0.92),
+            zorder=5,
+        )
+
+        ax_res.plot(
+            k_c,
+            res_c,
+            color=P["navy_deep"],
+            linewidth=2.10,
+            label=r"Malha grossa ($40\times 20$, $\lambda_1/\lambda_2 \approx 0{,}98730$)",
+            zorder=5,
+        )
+        ax_res.plot(
+            k_f,
+            res_f,
+            color=P["terracotta"],
+            linewidth=2.10,
+            label=r"Malha fina ($120\times 60$, $\lambda_1/\lambda_2 \approx 0{,}98751$)",
+            zorder=4,
+        )
+
+        ax_res.plot(n_it_c, res_c[-1], "o", markersize=5.5, color=P["navy_deep"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+        ax_res.plot(n_it_f, res_f[-1], "s", markersize=5.3, color=P["terracotta"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+
+        ax_res.annotate(
+            rf"$k = {n_it_c_str}$: resíduo $= {_fmt_sci_tex(res_c[-1], 2)}$",
+            xy=(n_it_c, res_c[-1]),
+            xytext=(1240, 3.8e-12),
+            ha="right",
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.12"),
+            zorder=8,
+        )
+        ax_res.annotate(
+            rf"$k = {n_it_f_str}$: resíduo $= {_fmt_sci_tex(res_f[-1], 2)}$",
+            xy=(n_it_f, res_f[-1]),
+            xytext=(1475, 4.5e-8),
+            ha="right",
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=-0.12"),
+            zorder=8,
+        )
+
+        leg = ax_res.legend(
+            loc="upper right",
+            frameon=True,
+            fancybox=False,
+            facecolor=P["legend_bg"],
+            edgecolor=P["ink_secondary"],
+            fontsize=8.85,
+            borderpad=0.45,
+            handlelength=2.2,
+        )
+        leg.get_frame().set_linewidth(0.75)
+
+        x_pad = max(n_it_c, n_it_f) * 1.05
+        ax_res.set_xlim(-0.02 * x_pad, x_pad)
+        ax_res.set_ylim(8e-13, 3.0)
+        ax_res.set_xlabel(r"Iteração externa ($k$)", fontsize=10.3, color=P["ink_primary"], labelpad=6)
+        ax_res.set_ylabel(
+            r"Resíduo relativo $\|Ax_k - \lambda_k x_k\|_2 / \|Ax_k\|_2$",
+            fontsize=9.9,
+            color=P["ink_primary"],
+            labelpad=6,
+        )
+        set_crisp_title(
+            ax_res,
+            r"(b) Resíduo relativo do par autovalor-autovetor — inclinações paralelas ($\lambda_1/\lambda_2$ invariante à malha)",
+            fontsize=10.4,
+            pad=7,
+        )
+
+        fig.align_ylabels((ax_err, ax_res))
+        fig.subplots_adjust(left=0.095, right=0.98, top=0.885, bottom=0.082, hspace=0.23)
+
+        saved = save_result_figure(
+            fig,
+            output_stem=output_stem,
+            save_formats=save_formats,
+            dpi=300,
+        )
+        if show:
+            plt.show()
+        plt.close(fig)
+        return saved
+
