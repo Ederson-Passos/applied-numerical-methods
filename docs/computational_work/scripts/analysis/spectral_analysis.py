@@ -2667,3 +2667,16 @@ def plot_lanczos_dimension_comparison(
         plt.close(fig)
         return saved
 
+
+# Re-exporta as funções das seções 4.5 a 4.9 via `spectral_analysis` para conveniência no notebook
+from .solver_synthesis import (  # noqa: E402, F401
+    plot_spectral_sensitivity_courant_bathymetry,
+    plot_cg_vs_pcg_jacobi_convergence,
+    plot_cg_jacobi_ssor_convergence,
+    plot_ssor_omega_sensitivity,
+    plot_final_solvers_benchmark_bars,
+    plot_final_solvers_isotime_tradeoff,
+    plot_final_solvers_convergence_duality,
+)
+
+
