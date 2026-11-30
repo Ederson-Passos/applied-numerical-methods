@@ -17,6 +17,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import FancyArrowPatch, Rectangle
+from matplotlib.ticker import FuncFormatter, LogLocator
 import matplotlib.patheffects as pe
 
 from .style import (
@@ -40,10 +41,9 @@ def _fmt_sci_tex(val, decimals=2):
     val = float(val)
     if val == 0.0:
         return r"0{,}00 \times 10^{0}"
-    exp = int(np.floor(np.log10(abs(val))))
-    mant = val / (10.0 ** exp)
-    m_pt = f"{mant:.{decimals}f}".replace(".", "{,}")
-    return rf"{m_pt} \times 10^{{{exp}}}"
+    mant_str, exp_str = f"{val:.{decimals}e}".split("e")
+    m_pt = mant_str.replace(".", "{,}")
+    return rf"{m_pt} \times 10^{{{int(exp_str)}}}"
 
 
 def _crisp_text(ax, x, y, s, color="#11161C", stroke=0.12, **kwargs):
@@ -1331,3 +1331,349 @@ def plot_cg_spectral_summary_table(
         save_formats=save_formats,
         show=show,
     )
+
+
+# ==============================================================================
+# 7. CONVERGÊNCIA DO MÉTODO DAS POTÊNCIAS (ETAPA 4.4.1)
+# ==============================================================================
+def _thin_curve_indices(n_pts, dense_head=400, step=20):
+    """Subamostra trajetórias longas preservando transitório inicial e ponto terminal exato."""
+    if n_pts <= dense_head + step:
+        return np.arange(n_pts, dtype=int)
+    head = np.arange(min(dense_head, n_pts), dtype=int)
+    tail = np.arange(dense_head, n_pts - 1, step, dtype=int)
+    return np.unique(np.concatenate([head, tail, np.array([n_pts - 1], dtype=int)]))
+
+
+def plot_power_method_convergence(
+    power_result_coarse,
+    lambda_max_coarse,
+    power_result_fine,
+    lambda_max_fine,
+    tol=1e-10,
+    ref_error_tol=1e-7,
+    output_stem="swe_power_method_convergence",
+    save_formats=("png", "svg", "pdf"),
+    show=True,
+):
+    """
+    Visualiza a convergência do Método das Potências nas malhas grossa (40 × 20) e
+    fina (120 × 60) segundo a estética editorial de Edward Tufte (pequenos múltiplos
+    alinhados pelo eixo de iterações k, análogos à figura de convergência do CG):
+      (a) Erro relativo do quociente de Rayleigh |lambda_k - lambda_max| / lambda_max,
+          com decaimento quadrático O((lambda_{N-1}/lambda_N)^{2k}) até o patamar de
+          arredondamento IEEE-754 float64 e lente de ampliação em k in [1, 10.500].
+      (b) Resíduo relativo do par autovalor-autovetor ||Ax_k - lambda_k x_k||_2 / ||Ax_k||_2,
+          evidenciando o decaimento linear O((lambda_{N-1}/lambda_N)^k) até o cruzamento
+          exato do critério de parada (tol = 10^-10).
+
+    Salva automaticamente em `docs/computational_work/figures/results/swe_power_method_convergence.{png,svg,pdf}`.
+    """
+    eig_c = np.asarray(power_result_coarse["eigenvalue_history"], dtype=np.float64)
+    eig_f = np.asarray(power_result_fine["eigenvalue_history"], dtype=np.float64)
+    res_c = np.asarray(power_result_coarse["relative_residual_history"], dtype=np.float64)
+    res_f = np.asarray(power_result_fine["relative_residual_history"], dtype=np.float64)
+
+    err_c = np.maximum(np.abs(eig_c - float(lambda_max_coarse)) / abs(float(lambda_max_coarse)), 1e-16)
+    err_f = np.maximum(np.abs(eig_f - float(lambda_max_fine)) / abs(float(lambda_max_fine)), 1e-16)
+
+    k_c = np.arange(1, err_c.size + 1, dtype=int)
+    k_f = np.arange(1, err_f.size + 1, dtype=int)
+    n_it_c = int(k_c[-1])
+    n_it_f = int(k_f[-1])
+
+    idx_c = _thin_curve_indices(err_c.size, dense_head=350, step=8)
+    idx_f = _thin_curve_indices(err_f.size, dense_head=500, step=25)
+
+    fmt_int_pt = FuncFormatter(
+        lambda val, _pos: f"{int(round(val)):,}".replace(",", ".") if val >= 0 else ""
+    )
+    n_it_c_str = f"{n_it_c:,}".replace(",", ".")
+    n_it_f_str = f"{n_it_f:,}".replace(",", ".")
+
+    with plt.rc_context(rc_tufte_context()):
+        fig, (ax_err, ax_res) = plt.subplots(
+            2,
+            1,
+            figsize=(10.4, 7.95),
+            dpi=180,
+            sharex=True,
+            gridspec_kw={"height_ratios": [1.06, 1.0], "hspace": 0.23},
+        )
+
+        fig.suptitle(
+            "Convergência do Método das Potências — Operador Pentadiagonal Matrix-Free $A$",
+            x=0.095,
+            y=0.972,
+            ha="left",
+            fontsize=12.2,
+            fontweight="bold",
+            color=P["ink_primary"],
+        )
+        fig.text(
+            0.095,
+            0.936,
+            r"Contraste entre a convergência quadrática do quociente de Rayleigh $\mathcal{O}(\rho^{2k})$ "
+            r"e a convergência linear do resíduo do autovetor $\mathcal{O}(\rho^{k})$, onde $\rho = \lambda_{N-1}/\lambda_N$",
+            ha="left",
+            fontsize=9.15,
+            color=P["ink_secondary"],
+        )
+
+        for ax in (ax_err, ax_res):
+            style_tufte_axes(ax, grid=True)
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(LogLocator(base=10.0, numticks=10))
+            ax.xaxis.set_major_formatter(fmt_int_pt)
+            ax.axvline(n_it_c, color=P["navy_deep"], lw=0.85, ls="--", alpha=0.38, zorder=2)
+            ax.axvline(n_it_f, color=P["terracotta"], lw=0.85, ls="--", alpha=0.38, zorder=2)
+            ax.tick_params(axis="both", labelsize=9.0)
+
+        # ======================================================================
+        # PAINEL (a): Erro Relativo de lambda_max (Quociente de Rayleigh)
+        # ======================================================================
+        ax_err.axhline(ref_error_tol, color=P["amber_acc"], lw=0.95, ls=":", alpha=0.85, zorder=2)
+        exp_ref = int(round(np.log10(ref_error_tol)))
+        ax_err.text(
+            23500,
+            ref_error_tol * 1.65,
+            rf"Tolerância de validação ($10^{{{exp_ref}}}$)",
+            fontsize=8.15,
+            color=P["amber_acc"],
+            ha="left",
+            va="bottom",
+            bbox=dict(boxstyle="square,pad=0.12", facecolor=P["panel_bg"], edgecolor="none", alpha=0.94),
+            zorder=4,
+        )
+
+        # Faixa sutil indicando o piso de arredondamento IEEE-754 float64 (~10^-16 a 2*10^-15)
+        ax_err.axhspan(1e-16, 2.2e-15, color=P["wall_shade"], alpha=0.52, zorder=1)
+        ax_err.text(
+            14500,
+            2.6e-16,
+            r"Patamar de precisão dupla IEEE-754 ($\varepsilon_{\mathrm{mach}} \approx 2{,}2 \times 10^{-16}$)",
+            fontsize=8.0,
+            fontstyle="italic",
+            color=P["ink_muted"],
+            ha="left",
+            va="bottom",
+            zorder=4,
+        )
+
+        ax_err.plot(
+            k_c[idx_c],
+            err_c[idx_c],
+            color=P["navy_deep"],
+            linewidth=2.05,
+            label=f"Malha grossa ($40\\times 20$, $k = {n_it_c_str}$)",
+            zorder=5,
+        )
+        ax_err.plot(
+            k_f[idx_f],
+            err_f[idx_f],
+            color=P["terracotta"],
+            linewidth=1.95,
+            label=f"Malha fina ($120\\times 60$, $k = {n_it_f_str}$)",
+            zorder=4,
+        )
+
+        ax_err.plot(n_it_c, err_c[-1], "o", markersize=5.4, color=P["navy_deep"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+        ax_err.plot(n_it_f, err_f[-1], "s", markersize=5.2, color=P["terracotta"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+
+        ax_err.annotate(
+            rf"$k = {n_it_c_str}$: erro $= {_fmt_sci_tex(err_c[-1], 2)}$",
+            xy=(n_it_c, err_c[-1]),
+            xytext=(13500, 1.8e-12),
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.14"),
+            zorder=8,
+        )
+        ax_err.annotate(
+            rf"$k = {n_it_f_str}$: erro $= {_fmt_sci_tex(err_f[-1], 2)}$",
+            xy=(n_it_f, err_f[-1]),
+            xytext=(81800, 4.5e-12),
+            ha="right",
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=-0.14"),
+            zorder=8,
+        )
+
+        # Máscara opaca sob a lente de ampliação + seus rótulos para isolar linhas de fundo
+        ax_err.add_patch(
+            Rectangle(
+                (0.485, 0.34),
+                0.505,
+                0.645,
+                transform=ax_err.transAxes,
+                facecolor=P["panel_bg"],
+                edgecolor=P["grid_line"],
+                linewidth=0.70,
+                alpha=0.97,
+                zorder=5,
+            )
+        )
+
+        # Lente de ampliação nas primeiras 10.500 iterações (região superior direita 100% livre)
+        k_zoom_max = int(np.ceil((n_it_c * 1.06) / 500.0) * 500)
+        ax_ins = ax_err.inset_axes([0.545, 0.44, 0.425, 0.47], zorder=6)
+        style_tufte_axes(ax_ins, grid=True)
+        ax_ins.set_yscale("log")
+        ax_ins.xaxis.set_major_formatter(fmt_int_pt)
+        ax_ins.yaxis.set_major_locator(LogLocator(base=10.0, subs=(1.0,), numticks=6))
+        ax_ins.axhspan(1e-16, 2.2e-15, color=P["wall_shade"], alpha=0.45, zorder=1)
+        ax_ins.plot(k_c[idx_c], err_c[idx_c], color=P["navy_deep"], lw=1.75, zorder=5)
+        m_f_zoom = k_f <= k_zoom_max
+        idx_fz = _thin_curve_indices(int(np.sum(m_f_zoom)), dense_head=250, step=10)
+        ax_ins.plot(k_f[m_f_zoom][idx_fz], err_f[m_f_zoom][idx_fz], color=P["terracotta"], lw=1.65, zorder=4)
+        ax_ins.plot(n_it_c, err_c[-1], "o", markersize=4.5, color=P["navy_deep"], zorder=6)
+        ax_ins.set_xlim(0, k_zoom_max)
+        ax_ins.set_ylim(4e-17, 2.0)
+        ax_ins.set_xticks([0, 2500, 5000, 7500, 10000])
+        ax_ins.set_yticks([1e0, 1e-4, 1e-8, 1e-12, 1e-16])
+        ax_ins.tick_params(labelsize=7.6)
+        set_crisp_title(
+            ax_ins,
+            f"Ampliação inicial ($k \\in [0,\\,{f'{k_zoom_max:,}'.replace(',', '.')}]$)",
+            fontsize=8.2,
+            pad=4,
+        )
+
+        ax_err.set_ylim(3e-17, 4.0)
+        ax_err.set_ylabel(
+            r"Erro relativo $|\lambda_k - \lambda_{\max}| / \lambda_{\max}$",
+            fontsize=9.9,
+            color=P["ink_primary"],
+            labelpad=6,
+        )
+        set_crisp_title(
+            ax_err,
+            r"(a) Erro relativo do quociente de Rayleigh ($\lambda_k = x_k^T A x_k$)",
+            fontsize=10.4,
+            pad=7,
+        )
+
+        # ======================================================================
+        # PAINEL (b): Resíduo Relativo do Par Autovalor-Autovetor (Critério de Parada)
+        # ======================================================================
+        ax_res.axhline(tol, color=P["teal_mid"], lw=1.15, ls="-.", alpha=0.92, zorder=3)
+        exp_tol = int(round(np.log10(tol)))
+        ax_res.text(
+            13500,
+            tol * 1.75,
+            rf"Critério de parada ($\mathrm{{tol}} = 10^{{{exp_tol}}}$)",
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["teal_mid"],
+            ha="left",
+            va="bottom",
+            bbox=dict(boxstyle="square,pad=0.12", facecolor=P["panel_bg"], edgecolor="none", alpha=0.92),
+            zorder=5,
+        )
+
+        ax_res.plot(
+            k_c[idx_c],
+            res_c[idx_c],
+            color=P["navy_deep"],
+            linewidth=2.10,
+            label=f"Malha grossa ($40\\times 20$, $\\rho \\approx 0{{,}}99819$)",
+            zorder=5,
+        )
+        ax_res.plot(
+            k_f[idx_f],
+            res_f[idx_f],
+            color=P["terracotta"],
+            linewidth=2.10,
+            label=f"Malha fina ($120\\times 60$, $\\rho \\approx 0{{,}}99982$)",
+            zorder=4,
+        )
+
+        ax_res.plot(n_it_c, res_c[-1], "o", markersize=5.5, color=P["navy_deep"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+        ax_res.plot(n_it_f, res_f[-1], "s", markersize=5.3, color=P["terracotta"], markeredgecolor=P["panel_bg"], markeredgewidth=0.9, zorder=7)
+
+        # Destaca k = 20.000 na malha fina (onde o resíduo ainda valia 7,12e-6 > 10^-10)
+        if n_it_f > 20000:
+            res_20k = float(res_f[19999])
+            ax_res.plot(20000, res_20k, "D", markersize=4.8, color=P["amber_acc"], markeredgecolor=P["panel_bg"], markeredgewidth=0.8, zorder=7)
+            ax_res.annotate(
+                rf"$k = 20.000$: resíduo $= {_fmt_sci_tex(res_20k, 2)} > \mathrm{{tol}}$",
+                xy=(20000, res_20k),
+                xytext=(24500, 1.4e-4),
+                fontsize=8.15,
+                color=P["amber_acc"],
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor=P["amber_acc"], lw=0.65, alpha=0.95),
+                arrowprops=dict(arrowstyle="->", color=P["amber_acc"], lw=0.80, connectionstyle="arc3,rad=-0.12"),
+                zorder=8,
+            )
+
+        ax_res.annotate(
+            rf"$k = {n_it_c_str}$: resíduo $= {_fmt_sci_tex(res_c[-1], 2)}$",
+            xy=(n_it_c, res_c[-1]),
+            xytext=(13500, 3.8e-12),
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=-0.12"),
+            zorder=8,
+        )
+        ax_res.annotate(
+            rf"$k = {n_it_f_str}$: resíduo $= {_fmt_sci_tex(res_f[-1], 2)}$",
+            xy=(n_it_f, res_f[-1]),
+            xytext=(51500, 3.8e-12),
+            fontsize=8.35,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=0.12"),
+            zorder=8,
+        )
+
+        leg = ax_res.legend(
+            loc="upper right",
+            frameon=True,
+            fancybox=False,
+            facecolor=P["legend_bg"],
+            edgecolor=P["ink_secondary"],
+            fontsize=8.85,
+            borderpad=0.45,
+            handlelength=2.2,
+        )
+        leg.get_frame().set_linewidth(0.75)
+
+        x_pad = n_it_f * 1.045
+        ax_res.set_xlim(-0.02 * x_pad, x_pad)
+        ax_res.set_ylim(8e-13, 3.0)
+        ax_res.set_xlabel(r"Iteração ($k$)", fontsize=10.3, color=P["ink_primary"], labelpad=6)
+        ax_res.set_ylabel(
+            r"Resíduo relativo $\|Ax_k - \lambda_k x_k\|_2 / \|Ax_k\|_2$",
+            fontsize=9.9,
+            color=P["ink_primary"],
+            labelpad=6,
+        )
+        set_crisp_title(
+            ax_res,
+            r"(b) Resíduo relativo do par autovalor-autovetor — governado pela separação $1 - \lambda_{N-1}/\lambda_N$",
+            fontsize=10.4,
+            pad=7,
+        )
+
+        fig.align_ylabels((ax_err, ax_res))
+        fig.subplots_adjust(left=0.095, right=0.98, top=0.885, bottom=0.082, hspace=0.23)
+
+        saved = save_result_figure(
+            fig,
+            output_stem=output_stem,
+            save_formats=save_formats,
+            dpi=300,
+        )
+        if show:
+            plt.show()
+        plt.close(fig)
+        return saved
+

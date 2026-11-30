@@ -40,6 +40,13 @@ def plot_first_step_velocity(*args, **kwargs):
     return _velocity_field.plot_first_step_velocity(*args, **kwargs)
 
 
+def plot_power_method_convergence(*args, **kwargs):
+    """Recarrega e executa `spectral_analysis.plot_power_method_convergence`."""
+    importlib.reload(_style)
+    importlib.reload(_spectral_analysis)
+    return _spectral_analysis.plot_power_method_convergence(*args, **kwargs)
+
+
 __all__ = [
     "RESULTS_FIGURES_DIR",
     "PALETTE_RESULTS",
@@ -48,6 +55,7 @@ __all__ = [
     "plot_cg_convergence",
     "plot_velocity_cell_centered",
     "plot_first_step_velocity",
+    "plot_power_method_convergence",
     "spectral_analysis",
 ]
 
