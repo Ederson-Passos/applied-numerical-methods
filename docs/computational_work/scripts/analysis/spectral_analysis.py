@@ -2018,3 +2018,652 @@ def plot_inverse_power_convergence(
         plt.close(fig)
         return saved
 
+
+# ==============================================================================
+# 9. MÉTODO DE LANCZOS MATRIX-FREE (ETAPA 4.4.3)
+# ==============================================================================
+def _extract_lanczos_errors(result, lmin_ref, lmax_ref, floor=1e-16):
+    hist = result["history"]
+    k_arr = np.asarray([int(item["iterations"]) for item in hist], dtype=int)
+    err_min = np.asarray(
+        [max(abs(float(item["lambda_min"]) - float(lmin_ref)) / abs(float(lmin_ref)), floor) for item in hist],
+        dtype=np.float64,
+    )
+    err_max = np.asarray(
+        [max(abs(float(item["lambda_max"]) - float(lmax_ref)) / abs(float(lmax_ref)), floor) for item in hist],
+        dtype=np.float64,
+    )
+    return k_arr, err_min, err_max
+
+
+def plot_lanczos_convergence(
+    result_coarse,
+    result_fine,
+    lambda_min_coarse,
+    lambda_max_coarse,
+    lambda_min_fine,
+    lambda_max_fine,
+    ref_error_tol=1e-7,
+    output_stem="swe_lanczos_convergence_m120",
+    save_formats=("png", "svg", "pdf"),
+    show=True,
+):
+    """
+    Visualiza a convergência dos valores de Ritz extremos (lambda_min e lambda_max)
+    no Método de Lanczos Matrix-Free (m = 120) para as malhas grossa (40 × 20) e
+    fina (120 × 60), utilizando escala vertical comum (princípio de comparação
+    visual honesta de Edward Tufte) para evidenciar a assimetria de convergência
+    entre a base densa do espectro e a cauda superior esparsa.
+
+    Salva automaticamente em `docs/computational_work/figures/results/swe_lanczos_convergence_m120.{png,svg,pdf}`.
+    """
+    kc, emin_c, emax_c = _extract_lanczos_errors(result_coarse, lambda_min_coarse, lambda_max_coarse)
+    kf, emin_f, emax_f = _extract_lanczos_errors(result_fine, lambda_min_fine, lambda_max_fine)
+
+    m_max = int(max(kc[-1], kf[-1]))
+    err_min_c_final = abs(float(result_coarse.get("lambda_min", result_coarse["history"][-1]["lambda_min"])) - float(lambda_min_coarse)) / abs(float(lambda_min_coarse))
+    err_max_c_final = max(abs(float(result_coarse.get("lambda_max", result_coarse["history"][-1]["lambda_max"])) - float(lambda_max_coarse)) / abs(float(lambda_max_coarse)), 1e-16)
+    err_min_f_final = abs(float(result_fine.get("lambda_min", result_fine["history"][-1]["lambda_min"])) - float(lambda_min_fine)) / abs(float(lambda_min_fine))
+    err_max_f_final = max(abs(float(result_fine.get("lambda_max", result_fine["history"][-1]["lambda_max"])) - float(lambda_max_fine)) / abs(float(lambda_max_fine)), 1e-16)
+
+    with plt.rc_context(rc_tufte_context()):
+        fig, (ax_min, ax_max) = plt.subplots(
+            1,
+            2,
+            figsize=(12.4, 5.45),
+            dpi=180,
+            sharey=True,
+            gridspec_kw={"wspace": 0.10},
+        )
+
+        fig.suptitle(
+            f"Convergência dos Valores de Ritz no Método de Lanczos Matrix-Free ($m = {m_max}$)",
+            x=0.072,
+            y=0.968,
+            ha="left",
+            fontsize=12.4,
+            fontweight="bold",
+            color=P["ink_primary"],
+        )
+        fig.text(
+            0.072,
+            0.916,
+            "Escala vertical comum evidenciando a assimetria espectral de Krylov: convergência rápida no extremo superior esparso "
+            r"($\lambda_{\max}$) vs. lenta no extremo inferior denso ($\lambda_{\min}$)",
+            ha="left",
+            fontsize=9.15,
+            color=P["ink_secondary"],
+        )
+
+        exp_ref = int(round(np.log10(ref_error_tol)))
+        xticks = sorted(list(set([10, 20, 40, 60, 80, 100, m_max])))
+
+        for ax in (ax_min, ax_max):
+            style_tufte_axes(ax, grid=True)
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(LogLocator(base=10.0, numticks=10))
+            ax.axhspan(1e-16, 2.2e-15, color=P["wall_shade"], alpha=0.50, zorder=1)
+            ax.axhline(ref_error_tol, color=P["amber_acc"], lw=0.95, ls=":", alpha=0.88, zorder=2)
+            ax.set_xlim(4, m_max + 7)
+            ax.set_ylim(3e-17, 18.0)
+            ax.set_xticks(xticks)
+            ax.set_xlabel(r"Dimensão do subespaço de Krylov ($k$)", fontsize=10.0, color=P["ink_primary"], labelpad=6)
+            ax.tick_params(axis="both", labelsize=8.9)
+
+        # ----------------------------------------------------------------------
+        # PAINEL (a): Convergência de lambda_min
+        # ----------------------------------------------------------------------
+        ax_min.plot(
+            kc,
+            emin_c,
+            color=P["navy_deep"],
+            linewidth=2.05,
+            marker="o",
+            markersize=4.9,
+            markerfacecolor=P["navy_deep"],
+            markeredgecolor=P["panel_bg"],
+            markeredgewidth=0.85,
+            label="Malha grossa ($40\\times 20$)",
+            zorder=5,
+        )
+        ax_min.plot(
+            kf,
+            emin_f,
+            color=P["terracotta"],
+            linewidth=2.05,
+            marker="s",
+            markersize=4.7,
+            markerfacecolor=P["terracotta"],
+            markeredgecolor=P["panel_bg"],
+            markeredgewidth=0.85,
+            label="Malha fina ($120\\times 60$)",
+            zorder=6,
+        )
+
+        ax_min.text(
+            8.0,
+            ref_error_tol * 1.70,
+            rf"Limiar de referência ($10^{{{exp_ref}}}$)",
+            fontsize=8.1,
+            color=P["amber_acc"],
+            ha="left",
+            va="bottom",
+            bbox=dict(boxstyle="square,pad=0.10", facecolor=P["panel_bg"], edgecolor="none", alpha=0.92),
+            zorder=4,
+        )
+        ax_min.text(
+            8.0,
+            2.5e-16,
+            r"Patamar IEEE-754 $\mathrm{float64}$",
+            fontsize=7.9,
+            fontstyle="italic",
+            color=P["ink_muted"],
+            ha="left",
+            va="bottom",
+            zorder=4,
+        )
+
+        ax_min.annotate(
+            rf"$k = {m_max}$: erro $= {_fmt_sci_tex(err_min_f_final, 2)}$",
+            xy=(kf[-1], emin_f[-1]),
+            xytext=(m_max - 4, 4.5e-1),
+            ha="right",
+            fontsize=8.3,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=-0.14"),
+            zorder=8,
+        )
+        ax_min.annotate(
+            rf"$k = {m_max}$: erro $= {_fmt_sci_tex(err_min_c_final, 2)}$",
+            xy=(kc[-1], emin_c[-1]),
+            xytext=(m_max - 4, 1.8e-6),
+            ha="right",
+            fontsize=8.3,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.14"),
+            zorder=8,
+        )
+
+        ax_min.text(
+            10.0,
+            2.8e-12,
+            "Alta densidade espectral junto a $\\lambda_{\\min}$:\n"
+            "pequena folga relativa ao diâmetro $(\\lambda_2 - \\lambda_1)/(\\lambda_{\\max} - \\lambda_{\\min})$\n"
+            "retarda a separação do menor valor de Ritz",
+            fontsize=8.05,
+            color=P["ink_secondary"],
+            ha="left",
+            va="center",
+            bbox=dict(boxstyle="square,pad=0.26", facecolor=P["legend_bg"], edgecolor=P["grid_line"], lw=0.70, alpha=0.95),
+            zorder=7,
+        )
+
+        ax_min.set_ylabel(r"Erro relativo do valor de Ritz $|\theta^{(k)} - \lambda| / \lambda$", fontsize=10.0, color=P["ink_primary"], labelpad=6)
+        set_crisp_title(ax_min, r"(a) Convergência do extremo inferior ($\lambda_{\min}$)", fontsize=10.5, pad=8)
+
+        # ----------------------------------------------------------------------
+        # PAINEL (b): Convergência de lambda_max
+        # ----------------------------------------------------------------------
+        ax_max.plot(
+            kc,
+            emax_c,
+            color=P["navy_deep"],
+            linewidth=2.05,
+            marker="o",
+            markersize=4.9,
+            markerfacecolor=P["navy_deep"],
+            markeredgecolor=P["panel_bg"],
+            markeredgewidth=0.85,
+            label="Malha grossa ($40\\times 20$)",
+            zorder=5,
+        )
+        ax_max.plot(
+            kf,
+            emax_f,
+            color=P["terracotta"],
+            linewidth=2.05,
+            marker="s",
+            markersize=4.7,
+            markerfacecolor=P["terracotta"],
+            markeredgecolor=P["panel_bg"],
+            markeredgewidth=0.85,
+            label="Malha fina ($120\\times 60$)",
+            zorder=6,
+        )
+
+        ax_max.annotate(
+            rf"$k = {m_max}$: erro $= {_fmt_sci_tex(err_max_f_final, 2)}$",
+            xy=(kf[-1], emax_f[-1]),
+            xytext=(m_max - 4, 2.2e-9),
+            ha="right",
+            fontsize=8.3,
+            fontweight="bold",
+            color=P["terracotta"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["terracotta"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["terracotta"], lw=0.80, connectionstyle="arc3,rad=0.14"),
+            zorder=8,
+        )
+
+        # Ponto em que a malha grossa atinge o piso float64 (k = 70)
+        idx_c70 = int(np.where(emax_c <= 2.2e-15)[0][0]) if np.any(emax_c <= 2.2e-15) else -1
+        k_c_floor = int(kc[idx_c70])
+        ax_max.annotate(
+            f"Precisão dupla atingida em $k = {k_c_floor}$\n"
+            rf"($k = {m_max}$: erro $= {_fmt_sci_tex(err_max_c_final, 2)}$)",
+            xy=(k_c_floor, emax_c[idx_c70]),
+            xytext=(m_max - 4, 2.2e-13),
+            ha="right",
+            fontsize=8.2,
+            fontweight="bold",
+            color=P["navy_deep"],
+            bbox=dict(boxstyle="square,pad=0.20", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+            arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.14"),
+            zorder=8,
+        )
+
+        leg = ax_max.legend(
+            loc="upper right",
+            frameon=True,
+            fancybox=False,
+            facecolor=P["legend_bg"],
+            edgecolor=P["ink_secondary"],
+            fontsize=9.0,
+            borderpad=0.45,
+            handlelength=2.3,
+        )
+        leg.get_frame().set_linewidth(0.75)
+
+        set_crisp_title(ax_max, r"(b) Convergência do extremo superior ($\lambda_{\max}$)", fontsize=10.5, pad=8)
+
+        fig.subplots_adjust(left=0.072, right=0.982, top=0.835, bottom=0.135, wspace=0.10)
+        saved = save_result_figure(
+            fig,
+            output_stem=output_stem,
+            save_formats=save_formats,
+            dpi=300,
+        )
+        if show:
+            plt.show()
+        plt.close(fig)
+        return saved
+
+
+def plot_lanczos_dimension_comparison(
+    results,
+    references,
+    labels,
+    ref_error_tol=1e-7,
+    output_stem="swe_lanczos_dimension_comparison",
+    save_formats=("png", "svg", "pdf"),
+    show=True,
+):
+    """
+    Compara a evolução dos erros relativos dos valores de Ritz extremos sob
+    expansão do subespaço de Krylov (ex.: m = 120 vs. m = 240, e extensível a
+    m = 480) nas malhas grossa e fina.
+
+    Como subespaços de Lanczos com mesma semente satisfazem K_120 ⊂ K_240, utiliza
+    codificação concêntrica (marcadores vazados para m menor sob marcadores sólidos
+    tracejados para m maior, mantendo estritamente a paleta semântica Azul = Grossa
+    e Terracota = Fina).
+
+    Salva automaticamente em `docs/computational_work/figures/results/swe_lanczos_dimension_comparison.{png,svg,pdf}`.
+    """
+    series = []
+    for res, ref, lbl in zip(results, references, labels):
+        k_arr, emin, emax = _extract_lanczos_errors(res, ref[0], ref[1])
+        lbl_str = str(lbl)
+        lbl_norm = lbl_str.lower().replace(" ", "")
+        is_coarse = ("gross" in lbl_norm) or ("40x20" in lbl_norm) or ("40×20" in lbl_norm)
+        m_val = int(k_arr[-1])
+        e_min_end = abs(float(res.get("lambda_min", res["history"][-1]["lambda_min"])) - float(ref[0])) / abs(float(ref[0]))
+        e_max_end = max(abs(float(res.get("lambda_max", res["history"][-1]["lambda_max"])) - float(ref[1])) / abs(float(ref[1])), 1e-16)
+        series.append({
+            "k": k_arr,
+            "emin": emin,
+            "emax": emax,
+            "label": lbl_str,
+            "is_coarse": is_coarse,
+            "m": m_val,
+            "emin_end": e_min_end,
+            "emax_end": e_max_end,
+        })
+
+    m_global_max = max(s["m"] for s in series)
+    m_milestones = sorted(list({s["m"] for s in series if s["m"] < m_global_max}))
+
+    # Ordena dentro de cada malha por m crescente para estilizar m menor (halo/vazado) e m maior (núcleo/tracejado)
+    coarse_m_list = sorted(list({s["m"] for s in series if s["is_coarse"]}))
+    fine_m_list = sorted(list({s["m"] for s in series if not s["is_coarse"]}))
+
+    def _style_for_series(s):
+        if s["is_coarse"]:
+            rank = coarse_m_list.index(s["m"])
+            if rank == 0 and len(coarse_m_list) > 1:
+                return dict(
+                    color="#236693",
+                    lw=2.55,
+                    ls="-",
+                    marker="o",
+                    ms=5.8,
+                    mfc=P["panel_bg"],
+                    mec="#236693",
+                    mew=1.25,
+                    zorder=4,
+                )
+            elif rank == 1 or len(coarse_m_list) == 1:
+                return dict(
+                    color=P["navy_deep"],
+                    lw=1.70,
+                    ls="--",
+                    marker="o",
+                    ms=3.3,
+                    mfc=P["navy_deep"],
+                    mec=P["navy_deep"],
+                    mew=0.6,
+                    zorder=6,
+                )
+            else:
+                return dict(
+                    color="#071D2C",
+                    lw=1.55,
+                    ls=":",
+                    marker="^",
+                    ms=4.0,
+                    mfc="#071D2C",
+                    mec=P["panel_bg"],
+                    mew=0.6,
+                    zorder=7,
+                )
+        else:
+            rank = fine_m_list.index(s["m"])
+            if rank == 0 and len(fine_m_list) > 1:
+                return dict(
+                    color="#C85A40",
+                    lw=2.55,
+                    ls="-",
+                    marker="s",
+                    ms=5.6,
+                    mfc=P["panel_bg"],
+                    mec="#C85A40",
+                    mew=1.25,
+                    zorder=4,
+                )
+            elif rank == 1 or len(fine_m_list) == 1:
+                return dict(
+                    color="#7D2311",
+                    lw=1.70,
+                    ls="--",
+                    marker="s",
+                    ms=3.2,
+                    mfc="#7D2311",
+                    mec="#7D2311",
+                    mew=0.6,
+                    zorder=6,
+                )
+            else:
+                return dict(
+                    color="#4D1206",
+                    lw=1.55,
+                    ls=":",
+                    marker="D",
+                    ms=3.8,
+                    mfc="#4D1206",
+                    mec=P["panel_bg"],
+                    mew=0.6,
+                    zorder=7,
+                )
+
+    with plt.rc_context(rc_tufte_context()):
+        fig, (ax_min, ax_max) = plt.subplots(
+            1,
+            2,
+            figsize=(12.6, 5.55),
+            dpi=180,
+            sharey=True,
+            gridspec_kw={"wspace": 0.10},
+        )
+
+        m_list_str = ", ".join(str(v) for v in sorted(list({s["m"] for s in series})))
+        fig.suptitle(
+            f"Efeito da Expansão do Subespaço de Krylov no Método de Lanczos ($m \\in \\{{{m_list_str}\\}}$)",
+            x=0.070,
+            y=0.968,
+            ha="left",
+            fontsize=12.3,
+            fontweight="bold",
+            color=P["ink_primary"],
+        )
+        fig.text(
+            0.070,
+            0.916,
+            r"Aninhamento exato $\mathcal{K}_{120}(A, q_1) \subset \mathcal{K}_{240}(A, q_1)$ com reortogonalização completa: "
+            r"transição superlinear para precisão dupla em $\lambda_{\min}$ (grossa) e $\lambda_{\max}$ (fina)",
+            ha="left",
+            fontsize=9.1,
+            color=P["ink_secondary"],
+        )
+
+        exp_ref = int(round(np.log10(ref_error_tol)))
+        step_tick = 40 if m_global_max <= 260 else 80
+        xticks = sorted(list(set([10] + list(range(step_tick, m_global_max + 1, step_tick)) + m_milestones + [m_global_max])))
+
+        for ax in (ax_min, ax_max):
+            style_tufte_axes(ax, grid=True)
+            ax.set_yscale("log")
+            ax.yaxis.set_major_locator(LogLocator(base=10.0, numticks=10))
+            ax.axhspan(1e-16, 2.2e-15, color=P["wall_shade"], alpha=0.50, zorder=1)
+            ax.axhline(ref_error_tol, color=P["amber_acc"], lw=0.95, ls=":", alpha=0.85, zorder=2)
+            for m_ms in m_milestones:
+                ax.axvline(m_ms, color=P["teal_mid"], lw=0.95, ls="-.", alpha=0.55, zorder=2)
+            ax.set_xlim(2, m_global_max * 1.055)
+            ax.set_ylim(3e-17, 18.0)
+            ax.set_xticks(xticks)
+            ax.set_xlabel(r"Dimensão do subespaço de Krylov ($k$)", fontsize=10.0, color=P["ink_primary"], labelpad=6)
+            ax.tick_params(axis="both", labelsize=8.85)
+
+        for s in series:
+            st = _style_for_series(s)
+            lbl_pretty = s["label"].replace("m=", "$m = $").replace("Grossa", "Malha grossa —").replace("Fina", "Malha fina —")
+            ax_min.plot(
+                s["k"],
+                s["emin"],
+                color=st["color"],
+                linewidth=st["lw"],
+                linestyle=st["ls"],
+                marker=st["marker"],
+                markersize=st["ms"],
+                markerfacecolor=st["mfc"],
+                markeredgecolor=st["mec"],
+                markeredgewidth=st["mew"],
+                label=lbl_pretty,
+                zorder=st["zorder"],
+            )
+            ax_max.plot(
+                s["k"],
+                s["emax"],
+                color=st["color"],
+                linewidth=st["lw"],
+                linestyle=st["ls"],
+                marker=st["marker"],
+                markersize=st["ms"],
+                markerfacecolor=st["mfc"],
+                markeredgecolor=st["mec"],
+                markeredgewidth=st["mew"],
+                label=lbl_pretty,
+                zorder=st["zorder"],
+            )
+
+        # Rótulos de referência em (a)
+        ax_min.text(
+            10.0,
+            ref_error_tol * 1.70,
+            rf"Limiar de referência ($10^{{{exp_ref}}}$)",
+            fontsize=8.05,
+            color=P["amber_acc"],
+            ha="left",
+            va="bottom",
+            bbox=dict(boxstyle="square,pad=0.10", facecolor=P["panel_bg"], edgecolor="none", alpha=0.92),
+            zorder=4,
+        )
+        ax_min.text(
+            10.0,
+            2.5e-16,
+            r"Patamar IEEE-754 $\mathrm{float64}$",
+            fontsize=7.9,
+            fontstyle="italic",
+            color=P["ink_muted"],
+            ha="left",
+            va="bottom",
+            zorder=4,
+        )
+        if m_milestones:
+            m0_ms = m_milestones[0]
+            ax_min.text(
+                m0_ms - 3,
+                4.5,
+                f"$k = {m0_ms}$",
+                fontsize=8.1,
+                fontweight="bold",
+                color=P["teal_mid"],
+                ha="right",
+                va="top",
+                bbox=dict(boxstyle="square,pad=0.10", facecolor=P["panel_bg"], edgecolor="none", alpha=0.90),
+                zorder=5,
+            )
+
+        # Anotações de marcos finais em (a) e (b)
+        s_c_max = max([s for s in series if s["is_coarse"]], key=lambda x: x["m"], default=None)
+        s_c_min = min([s for s in series if s["is_coarse"]], key=lambda x: x["m"], default=None)
+        s_f_max = max([s for s in series if not s["is_coarse"]], key=lambda x: x["m"], default=None)
+        s_f_min = min([s for s in series if not s["is_coarse"]], key=lambda x: x["m"], default=None)
+
+        if s_f_min is not None and s_f_max is not None and s_f_min["m"] < s_f_max["m"]:
+            ax_min.annotate(
+                f"Fina ($m = {s_f_min['m']}$): ${_fmt_sci_tex(s_f_min['emin_end'], 2)}$",
+                xy=(s_f_min["k"][-1], s_f_min["emin"][-1]),
+                xytext=(s_f_min["m"] + 12, 5.5e-4),
+                ha="left",
+                fontsize=8.05,
+                color="#C85A40",
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor="#C85A40", lw=0.65, alpha=0.95),
+                arrowprops=dict(arrowstyle="->", color="#C85A40", lw=0.75, connectionstyle="arc3,rad=-0.12"),
+                zorder=8,
+            )
+        if s_f_max is not None:
+            ax_min.annotate(
+                f"Fina ($m = {s_f_max['m']}$): ${_fmt_sci_tex(s_f_max['emin_end'], 2)}$",
+                xy=(s_f_max["k"][-1], s_f_max["emin"][-1]),
+                xytext=(m_global_max - 4, 3.8e-1),
+                ha="right",
+                fontsize=8.2,
+                fontweight="bold",
+                color="#7D2311",
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor="#7D2311", lw=0.65, alpha=0.96),
+                arrowprops=dict(arrowstyle="->", color="#7D2311", lw=0.80, connectionstyle="arc3,rad=-0.14"),
+                zorder=8,
+            )
+        if s_c_min is not None and s_c_max is not None and s_c_min["m"] < s_c_max["m"]:
+            ax_min.annotate(
+                f"Grossa ($m = {s_c_min['m']}$):\n${_fmt_sci_tex(s_c_min['emin_end'], 2)}$",
+                xy=(s_c_min["k"][-1], s_c_min["emin"][-1]),
+                xytext=(s_c_min["m"] - 10, 3.2e-10),
+                ha="right",
+                fontsize=8.05,
+                color="#236693",
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor="#236693", lw=0.65, alpha=0.95),
+                arrowprops=dict(arrowstyle="->", color="#236693", lw=0.75, connectionstyle="arc3,rad=0.12"),
+                zorder=8,
+            )
+        if s_c_max is not None:
+            idx_c_min_best = int(np.argmin(s_c_max["emin"]))
+            ax_min.annotate(
+                f"Grossa ($m = {s_c_max['m']}$): ${_fmt_sci_tex(s_c_max['emin_end'], 2)}$",
+                xy=(s_c_max["k"][idx_c_min_best], s_c_max["emin"][idx_c_min_best]),
+                xytext=(m_global_max - 62, 1.8e-14),
+                ha="right",
+                fontsize=8.15,
+                fontweight="bold",
+                color=P["navy_deep"],
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+                arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.80, connectionstyle="arc3,rad=0.10"),
+                zorder=8,
+            )
+
+        # Anotações em (b) (lambda_max)
+        if s_f_min is not None and s_f_max is not None and s_f_min["m"] < s_f_max["m"]:
+            ax_max.annotate(
+                f"Fina ($m = {s_f_min['m']}$): ${_fmt_sci_tex(s_f_min['emax_end'], 2)}$",
+                xy=(s_f_min["k"][-1], s_f_min["emax"][-1]),
+                xytext=(s_f_min["m"] + 12, 2.8e-4),
+                ha="left",
+                fontsize=8.05,
+                color="#C85A40",
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor="#C85A40", lw=0.65, alpha=0.95),
+                arrowprops=dict(arrowstyle="->", color="#C85A40", lw=0.75, connectionstyle="arc3,rad=-0.12"),
+                zorder=8,
+            )
+        if s_f_max is not None:
+            idx_f_fl = int(np.where(s_f_max["emax"] <= 2.2e-15)[0][0]) if np.any(s_f_max["emax"] <= 2.2e-15) else -1
+            k_f_fl = int(s_f_max["k"][idx_f_fl])
+            ax_max.annotate(
+                f"Fina ($m = {s_f_max['m']}$):\n"
+                f"${_fmt_sci_tex(s_f_max['emax_end'], 2)}$ ($k \\geq {k_f_fl}$)",
+                xy=(k_f_fl, s_f_max["emax"][idx_f_fl]),
+                xytext=(m_global_max + 2, 1.8e-9),
+                ha="right",
+                fontsize=8.1,
+                fontweight="bold",
+                color="#7D2311",
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor="#7D2311", lw=0.65, alpha=0.96),
+                arrowprops=dict(arrowstyle="->", color="#7D2311", lw=0.80, connectionstyle="arc3,rad=-0.12"),
+                zorder=8,
+            )
+        if s_c_max is not None:
+            idx_c_fl = int(np.where(s_c_max["emax"] <= 2.2e-15)[0][0]) if np.any(s_c_max["emax"] <= 2.2e-15) else -1
+            k_c_fl = int(s_c_max["k"][idx_c_fl])
+            ax_max.annotate(
+                f"Grossa:\nprecisão dupla\njá em $k = {k_c_fl}$",
+                xy=(k_c_fl, s_c_max["emax"][idx_c_fl]),
+                xytext=(k_c_fl + 8, 2.2e-12),
+                ha="left",
+                fontsize=8.0,
+                fontweight="bold",
+                color=P["navy_deep"],
+                bbox=dict(boxstyle="square,pad=0.18", facecolor=P["panel_bg"], edgecolor=P["navy_deep"], lw=0.65, alpha=0.96),
+                arrowprops=dict(arrowstyle="->", color=P["navy_deep"], lw=0.75, connectionstyle="arc3,rad=0.12"),
+                zorder=8,
+            )
+
+        ax_min.set_ylabel(r"Erro relativo do valor de Ritz $|\theta^{(k)} - \lambda| / \lambda$", fontsize=10.0, color=P["ink_primary"], labelpad=6)
+        set_crisp_title(ax_min, r"(a) Convergência de $\lambda_{\min}$ sob expansão de Krylov", fontsize=10.5, pad=8)
+        set_crisp_title(ax_max, r"(b) Convergência de $\lambda_{\max}$ sob expansão de Krylov", fontsize=10.5, pad=8)
+
+        leg = ax_max.legend(
+            loc="upper right",
+            frameon=True,
+            fancybox=False,
+            facecolor=P["legend_bg"],
+            edgecolor=P["ink_secondary"],
+            fontsize=8.6,
+            borderpad=0.44,
+            handlelength=2.4,
+        )
+        leg.get_frame().set_linewidth(0.75)
+
+        fig.subplots_adjust(left=0.070, right=0.982, top=0.835, bottom=0.135, wspace=0.10)
+        saved = save_result_figure(
+            fig,
+            output_stem=output_stem,
+            save_formats=save_formats,
+            dpi=300,
+        )
+        if show:
+            plt.show()
+        plt.close(fig)
+        return saved
+
