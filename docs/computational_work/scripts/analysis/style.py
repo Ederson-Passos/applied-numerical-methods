@@ -96,15 +96,17 @@ def set_crisp_title(ax, title_str, loc="left", pad=7, fontsize=10.0, color=None)
     return t_obj
 
 
-def save_result_figure(fig, output_stem, save_formats=("png", "svg", "pdf"), dpi=300):
+def save_result_figure(fig, output_stem, save_formats=("png", "svg", "pdf"), dpi=300, subdir=None):
     """
     Salva e sobrescreve incondicionalmente a figura na subpasta
-    `docs/computational_work/figures/results/` a cada execução.
+    `docs/computational_work/figures/results/` (ou em `results/<subdir>/`,
+    quando `subdir` é informado) a cada execução.
     """
-    RESULTS_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = RESULTS_FIGURES_DIR if subdir is None else RESULTS_FIGURES_DIR / subdir
+    out_dir.mkdir(parents=True, exist_ok=True)
     saved_paths = {}
     for fmt in save_formats:
-        out_path = RESULTS_FIGURES_DIR / f"{output_stem}.{fmt}"
+        out_path = out_dir / f"{output_stem}.{fmt}"
         save_kw = dict(
             format=fmt,
             bbox_inches="tight",

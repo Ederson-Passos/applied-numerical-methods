@@ -8,6 +8,7 @@ from . import style as _style
 from . import tidal_forcing as _tidal_forcing
 from . import cg_convergence as _cg_convergence
 from . import velocity_field as _velocity_field
+from . import spectral_analysis as _spectral_analysis
 from .style import RESULTS_FIGURES_DIR, PALETTE_RESULTS, save_result_figure
 
 
@@ -47,4 +48,7 @@ __all__ = [
     "plot_cg_convergence",
     "plot_velocity_cell_centered",
     "plot_first_step_velocity",
+    "spectral_analysis",
 ]
+
+spectral_analysis = _spectral_analysis
