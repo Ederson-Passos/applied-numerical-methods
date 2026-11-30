@@ -10,6 +10,7 @@ from . import cg_convergence as _cg_convergence
 from . import velocity_field as _velocity_field
 from . import spectral_analysis as _spectral_analysis
 from . import solver_synthesis as _solver_synthesis
+from . import casulli_stage5 as _casulli_stage5
 from .style import RESULTS_FIGURES_DIR, PALETTE_RESULTS, save_result_figure
 
 
@@ -139,7 +140,9 @@ __all__ = [
     "plot_final_solvers_convergence_duality",
     "spectral_analysis",
     "solver_synthesis",
+    "casulli_stage5",
 ]
 
 spectral_analysis = _spectral_analysis
 solver_synthesis = _solver_synthesis
+casulli_stage5 = _casulli_stage5
