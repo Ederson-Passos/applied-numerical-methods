@@ -1,38 +1,70 @@
 \documentclass[12pt,a4paper]{article}
 
-% language
-\usepackage[english]{babel}
-% \usepackage[brasilian]{babel}
+% Estrutura e idioma do template do professor
+\usepackage[brazilian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
 
-% math
+% Matemática
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
 
-% floats
+% Figuras, tabelas e citações
 \usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{natbib}
 
-% links
+% Hiperlinks discretos; preserva o padrão visual sóbrio
 \usepackage[hidelinks]{hyperref}
 \urlstyle{same}
+\graphicspath{{figures/results/}{figures/results/matrices/}{figures/}}
+\captionsetup{font=small,labelfont=bf}
 
-% citations
-\usepackage[numbers]{natbib}
+% Notação
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\Htot}{H}
+\newcommand{\Hmin}{H_{\min}}
+\newcommand{\pcg}{\mathrm{PCG}}
+\newcommand{\cg}{\mathrm{CG}}
 
 \begin{document}
 
-\title{Conditioning and Preconditioned Iterative Solvers for Sparse Systems \\
-    from the Semi-Implicit Linearized Shallow Water Equations}
-\author{Éderson Passos Silva\\{\small Universidade Federal do Rio Grande do Sul}}
-\date{\today}
+\title{Sistemas lineares na formulação semi-implícita de Casulli\\para equações bidimensionais de águas rasas}
+\author{Éderson Passos Silva\\
+    {\small Universidade Federal do Rio Grande do Sul}\\
+    {\small Programa de Pós-Graduação em Matemática Aplicada (PPGMap)}\\
+    {\small Métodos Numéricos Aplicados --- Prof. Dr. Pedro H. A. Konzen}}
+\date{01 de dezembro de 2026}
 \maketitle
+\renewcommand{\abstractname}{Resumo}
 
 \input{sections/00_abstract.tex}
-
 \input{sections/01_introduction.tex}
+\input{sections/02_methods.tex}
+\input{sections/03_results.tex}
+\input{sections/04_conclusions.tex}
 
-% bibliography
-\bibliographystyle{plainnat}
+% O limite de páginas solicitado refere-se ao texto até o fim desta bibliografia.
+\clearpage
+\bibliographystyle{alpha}
 \bibliography{references}
+
+% Apêndices após as referências: material suplementar, fora da contagem solicitada.
+\clearpage
+\appendix
+\input{sections/05_appendix_A_discretizacao.tex}
+\input{sections/06_appendix_B_espectro.tex}
+\input{sections/07_appendix_C_solvers.tex}
+\input{sections/08_appendix_D_hidrodinamica.tex}
+\input{sections/09_appendix_E_computacao.tex}
+\input{sections/10_appendix_F_contexto.tex}
 
 \end{document}

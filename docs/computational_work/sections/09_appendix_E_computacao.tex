@@ -1,0 +1,37 @@
+\section{Implementação complementar em JAX e escalabilidade}
+\label{ap:jax}
+
+As etapas 6 e 7 do notebook são secundárias em relação ao escopo principal, mas registram a portabilidade da formulação para JAX CPU e a resposta do tempo de execução ao refinamento. Essa seção é mantida como complemento e não modifica a análise central do benchmark NumPy.
+
+\subsection{Equivalência NumPy--JAX}
+
+A implementação JAX utilizou operações compatíveis com compilação XLA e precisão 	exttt{float64}. Na comparação direta de 12 passos, os tempos médios por passo foram $0{,}00665$ s (NumPy) e $0{,}00136$ s (JAX) na malha $40\times20$, e $0{,}07978$ s e $0{,}01466$ s na malha $120\times60$. Os speedups medidos foram 4,90 e 5,44. Os erros máximos do primeiro passo entre as versões foram muito pequenos, com valores reportados da ordem de $10^{-14}$ a $10^{-13}$ nos campos comparados. A Figura~\ref{fig:app-numpy-jax} compara os tempos medidos e torna visível a diferença entre as duas malhas; esses ganhos se referem ao ambiente CPU avaliado, não a uma superioridade universal de JAX.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{stage7_numpy_jax_cpu_comparison.pdf}
+\caption{Comparação de tempo por passo entre NumPy e JAX em CPU nas duas malhas de referência. Os ganhos observados estão limitados às configurações medidas. Fonte: saída do notebook do autor.}
+\label{fig:app-numpy-jax}
+\end{figure}
+
+\subsection{Escalabilidade e refinamento espacial}
+
+A etapa de escalabilidade JAX CPU registrou tempos por passo de 0,001357 s para 800 células, 0,014664 s para 7200 células, 0,177511 s para 28 800 células e 1,277762 s para 115 200 células. O ajuste empírico em escala logarítmica forneceu expoente aproximado de 1,397 para essas quatro medições. Esse expoente é descritivo do conjunto observado, não uma declaração sobre a complexidade assintótica geral do método. A Figura~\ref{fig:app-jax-scaling} relaciona o tempo medido ao número de células e permite observar o aumento do custo nas quatro resoluções executadas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{stage7_jax_cpu_scalability.pdf}
+\caption{Tempo por passo da implementação JAX CPU em função do número de células. O ajuste empírico é válido somente para as quatro resoluções medidas. Fonte: saída do notebook do autor.}
+\label{fig:app-jax-scaling}
+\end{figure}
+
+A análise de refinamento não apresentou redução sistemática dos erros relativos para todas as variáveis. Em $t=1{,}5$ h, por exemplo, o erro relativo $L_2$ de $\eta$ passou de 0,004684 para 0,012423 entre as comparações de malhas consecutivas, enquanto a componente transversal $v$ passou de 0,131581 para 0,203943. Embora a componente longitudinal $u$ tenha apresentado comportamento distinto, o conjunto não permite afirmar convergência espacial global. A Figura~\ref{fig:app-refinement} documenta as diferenças entre malhas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.83\textwidth]{stage7_spatial_convergence.pdf}
+\caption{Erros relativos entre malhas no experimento transitório. A ausência de redução sistemática para todas as variáveis impede atribuir uma ordem global de convergência espacial. Fonte: saída do notebook do autor.}
+\label{fig:app-refinement}
+\end{figure}
+
+A execução em GPU não foi concluída nesta versão do notebook. Consequentemente, não são feitas afirmações sobre speedup em GPU nem extrapolações de desempenho para resoluções não avaliadas pela comparação NumPy--JAX.

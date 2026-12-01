@@ -1,0 +1,73 @@
+\section{Complemento da estrutura matricial e da análise espectral}
+\label{ap:spectrum}
+
+\subsection{Coeficientes locais e estrutura esparsa}
+
+A matriz associada a \eqref{eq:stencil} tem um coeficiente central e até quatro acoplamentos por linha. Em uma ordenação lexicográfica das células, isso produz uma matriz esparsa com acoplamentos entre vizinhos horizontais e verticais. A Figura~\ref{fig:app-matrix} mostra a estrutura da matriz explícita na malha grossa e na fina. O diagrama não significa que a implementação temporal armazene uma matriz densa; a representação densa foi construída apenas para os testes de simetria e diagonalização das malhas de referência.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{swe_pentadiagonal_matrix_coarse.pdf}
+\caption{Malha grossa.}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\includegraphics[width=\textwidth]{swe_pentadiagonal_matrix_fine.pdf}
+\caption{Malha fina.}\end{subfigure}
+\caption{Padrão de não nulos da matriz de cinco pontos. A estrutura local permanece limitada a cinco posições por linha, embora o número total de incógnitas aumente de 800 para 7200. Fonte: saída do notebook do autor.}
+\label{fig:app-matrix}
+\end{figure}
+
+A forma quadrática em \eqref{eq:quadratic} fornece a justificativa analítica para a positividade definida quando as profundidades e os fatores $\alpha$ são positivos. Nos testes computacionais, os acoplamentos compartilhados satisfizeram $a_{E,i,j}=a_{W,i+1,j}$ e $a_{N,i,j}=a_{S,i,j+1}$; a diagonal foi positiva; e a dominância diagonal estrita foi aprovada. A verificação de um produto quadrático positivo complementou, mas não substituiu, o argumento estrutural. Essa combinação de prova pela forma do operador e testes de implementação é consistente com a análise de métodos numéricos para operadores discretos \citep{atkinson2009}.
+
+\subsection{Distribuição espectral e estimativas iterativas}
+
+A diagonalização completa foi realizada nas matrizes de referência com 800 e 7200 incógnitas. Os autovalores extremos estão registrados na Tabela~\ref{tab:spectrum}. O número de condição maior na malha fina indica maior razão entre as escalas espectrais extremas. Isso é relevante para a convergência do CG, embora a distribuição completa dos autovalores também influencie o comportamento do processo iterativo.
+
+A implementação empregou três técnicas iterativas. No método das potências, $x_{k+1}=Ax_k/\norm{Ax_k}_2$ e o quociente de Rayleigh estima o autovalor dominante. Na potência inversa, resolve-se $Ay_k=x_k$ e normaliza-se $y_k$, evitando construir $A^{-1}$. No método de Lanczos, as iterações constroem a projeção tridiagonal $T_m$ sobre o subespaço de Krylov
+\[
+\mathcal K_m(A,q_1)=\operatorname{span}\{q_1,Aq_1,\ldots,A^{m-1}q_1\}.
+\]
+Os autovalores de $T_m$ são valores de Ritz usados como aproximações dos extremos do espectro. A formulação é pertinente para matrizes grandes porque requer produtos operador-vetor, sem armazenar a matriz global \citep{saad2003}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{swe_lanczos_dimension_comparison.pdf}
+\caption{Sensibilidade das estimativas de Lanczos à dimensão do subespaço de Krylov. A aproximação do extremo superior estabiliza antes da estimativa do extremo inferior, que exige dimensão maior. Fonte: saída do notebook do autor.}
+\label{fig:app-lanczos}
+\end{figure}
+
+Na malha fina, a dimensão de Krylov de 480 produziu erro relativo aproximado de $2{,}85\times10^{-4}$ para o menor autovalor, com número de condição estimado de 548,30, próximo do valor de referência 548,46. A convergência mais lenta do extremo inferior é compatível com a necessidade de aproximar componentes espectrais menores em módulo dentro do subespaço gerado. A Figura~\ref{fig:app-lanczos} documenta a comparação entre dimensões.
+
+\subsection{Sensibilidade ao refinamento e ao número de Courant}
+
+O notebook realizou um experimento de sensibilidade com $C_r=8$ e batimetria heterogênea. Nesse experimento, os números de condição foram 416,947 para $40\times20$, 480,350 para $80\times40$ e 497,142 para $120\times60$. O intervalo espectral superior aumentou com o refinamento, ao passo que o extremo inferior permaneceu próximo de 1. A Figura~\ref{fig:app-sensitivity} organiza as alterações associadas ao número de Courant e à batimetria; os valores dessa análise não são intercambiáveis com a diagonalização de referência da Tabela~\ref{tab:spectrum}, porque os parâmetros de construção do operador diferem.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{swe_spectral_sensitivity_courant_bathymetry.pdf}
+\caption{Sensibilidade espectral às escolhas de número de Courant e batimetria. O gráfico complementa a comparação de refinamento descrita nesta subseção. Fonte: saída do notebook do autor.}
+\label{fig:app-sensitivity}
+\end{figure}
+
+
+\subsection{Distribuição espectral normalizada}
+
+A comparação dos extremos de $A$ não descreve, por si só, como os autovalores se distribuem no intervalo espectral. Para complementar essa informação, os autovalores foram normalizados por $\lambda_{\max}$ e comparados por histogramas. A Figura~\ref{fig:app-spectral-density} mostra a concentração de valores em uma faixa próxima do extremo inferior e uma cauda que se estende até valores próximos de um. A ampliação da cauda permite comparar as duas malhas sem ocultar os autovalores menos numerosos. Essa visualização ajuda a distinguir o número de condição, que depende apenas dos extremos, da distribuição global que também influencia a convergência dos métodos de Krylov.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{swe_spectral_density_normalized.pdf}
+\caption{Densidade dos autovalores normalizados por $\lambda_{\max}$ nas malhas grossa e fina. O histograma e a ampliação da cauda mostram informação que não está contida somente em $\kappa_2(A)$. Fonte: saída do notebook do autor.}
+\label{fig:app-spectral-density}
+\end{figure}
+
+\subsection{Convergência dos extremos de Ritz}
+
+Um experimento adicional acompanhou separadamente a aproximação dos extremos inferior e superior pelo método de Lanczos para dimensões de Krylov de 10 a 120. A Figura~\ref{fig:app-lanczos-convergence} evidencia que o extremo superior pode convergir muito antes do inferior: na malha grossa, o erro relativo de $\lambda_{\max}$ alcançou aproximadamente $4{,}04\times10^{-16}$ em dimensão 70, enquanto na malha fina o erro em dimensão 120 foi $1{,}67\times10^{-5}$. Para $\lambda_{\min}$, os erros em dimensão 120 foram $8{,}99\times10^{-5}$ na malha grossa e $3{,}83\times10^{-2}$ na fina. Esses valores pertencem a esse ensaio de dimensão limitada e não devem ser confundidos com a análise de dimensão 480 descrita anteriormente; a comparação confirma que a qualidade da estimativa depende tanto do extremo espectral quanto da dimensão do subespaço.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{swe_lanczos_convergence_m120.pdf}
+\caption{Convergência dos valores de Ritz para os extremos inferior e superior em função da dimensão de Krylov. O extremo superior estabiliza antes do inferior, sobretudo na malha grossa. Fonte: saída do notebook do autor.}
+\label{fig:app-lanczos-convergence}
+\end{figure}

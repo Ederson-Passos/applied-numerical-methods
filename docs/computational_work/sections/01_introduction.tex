@@ -1,174 +1,52 @@
-\section{Introduction}
+\section{Introdução}
 
-\subsection{Application setup}
+As equações de águas rasas (\emph{Shallow Water Equations}, SWE) descrevem a evolução de escoamentos com superfície livre quando a escala horizontal característica é muito maior que a profundidade. A redução hidrostática conduz a um modelo bidimensional para as velocidades médias na vertical e para a elevação da superfície livre. A formulação combina derivadas espaciais, transporte convectivo e conservação de massa; sua interpretação e discretização inserem-se no quadro geral das equações diferenciais parciais e da análise numérica \citep{courant1963,evans2010,atkinson2009}.
 
-This work investigates the numerical properties of sparse linear
-systems arising from the semi-implicit discretization of the
-two-dimensional linearized shallow water equations. The shallow
-water model is a depth-averaged approximation of fluid dynamics
-that is applicable when the horizontal length scales are much
-larger than the vertical depth. It describes the evolution of
-the free-surface elevation and the depth-averaged horizontal
-velocity, making it a useful model for studying wave propagation
-in coastal and oceanographic settings
-\cite{casulli1990,chopra2025}.
+O problema computacional considerado neste trabalho é a resolução repetida de sistemas lineares que surgem de uma discretização semi-implícita das SWE. A referência principal é o artigo de Casulli sobre diferenças finitas semi-implícitas para as equações bidimensionais de águas rasas \citep{casulli1990}. A escolha é adequada ao objetivo da disciplina porque conecta a discretização de equações diferenciais parciais à análise de matrizes esparsas, autovalores, condicionamento e métodos iterativos, tópicos de métodos numéricos tratados também nas notas da disciplina \citep{konzen2026a}.
 
-Let $\Omega\subset\mathbb{R}^2$ be a rectangular computational
-domain, and let $t\geq 0$ denote time. The variables
-$\eta(x,y,t)$ and $\mathbf{u}(x,y,t)=(u,v)^\top$ represent,
-respectively, the free-surface displacement relative to a resting
-state and the depth-averaged horizontal velocity. The function
-$H(x,y)>0$ denotes the undisturbed water depth, $g$ is the
-gravitational acceleration, and $f$ is a constant Coriolis
-parameter.
+A questão central não é somente obter uma evolução hidrodinâmica, mas compreender como o esquema temporal e a malha produzem uma matriz estruturada, quais propriedades algébricas permitem aplicar o Gradiente Conjugado e como os precondicionadores modificam o custo total da solução. A análise espectral fornece uma descrição complementar à contagem de iterações: para matrizes simétricas definidas positivas, o condicionamento e a distribuição dos autovalores ajudam a interpretar o comportamento dos métodos de Krylov \citep{saad2003}.
 
-Under a linearization about a resting state, neglecting nonlinear
-advection and friction, the governing equations are
-\begin{align}
-    \frac{\partial \eta}{\partial t}
-    + \nabla\cdot(H\mathbf{u})    & = 0,
-    \label{eq:swe_continuity}
-    \\
-    \frac{\partial \mathbf{u}}{\partial t}
-    + g\nabla\eta
-    + f\mathbf{k}\times\mathbf{u} & = 0,
-    \label{eq:swe_momentum}
-\end{align}
-where $\mathbf{k}$ denotes the vertical unit vector.
+\subsection{Objetivos e delimitação}
 
-The first equation expresses conservation of mass, while the
-second describes the linearized horizontal momentum balance.
-The simplified model isolates the gravity-wave dynamics and
-provides a controlled setting in which the algebraic properties
-of the numerical discretization can be studied independently
-of a full nonlinear oceanographic simulation.
+O objetivo geral é implementar e analisar a cadeia numérica que conecta a formulação semi-implícita de Casulli à resolução dos sistemas lineares e à simulação de dez ciclos da maré de referência. Os objetivos específicos são: (i) construir a malha escalonada, os operadores de gradiente e divergência e as condições de contorno; (ii) derivar e aplicar o operador linear em forma \emph{matrix-free}; (iii) verificar simetria, positividade e propriedades espectrais; (iv) comparar CG, PCG-Jacobi, PCG-SSOR e ADI; e (v) executar a simulação hidrodinâmica e auditar duas decisões da implementação inicial.
 
-The initial experiments will use a periodic rectangular domain.
-A constant reference depth, $H(x,y)=H_0$, will provide the
-baseline configuration. Subsequently, spatially heterogeneous
-depth profiles will be introduced while maintaining
-$H(x,y)>0$. Recent studies on shallow water models and
-structure-preserving numerical formulations provide additional
-context for these modeling and discretization choices
-\cite{cardosoribeiro2024,chopra2025}.
+O núcleo do estudo corresponde às etapas 0 a 5 do notebook. A etapa 8 organiza a interpretação dos resultados. As etapas 6 e 7, relativas à implementação complementar em JAX e à escalabilidade, são mantidas apenas como extensão secundária e apresentadas no Apêndice~\ref{ap:jax}. Não se pretende afirmar uma reprodução integral do código original nem uma validação física baseada em dados observacionais; o que se avalia é a coerência da implementação, seus resíduos, balanços discretos e comportamento nas configurações calculadas.
 
-The spatial discretization will be based on finite differences
-in conservative flux form. For the temporal discretization, the
-gravity-wave terms will be treated implicitly, while the Coriolis
-term will initially be treated explicitly. This semi-implicit
-strategy couples the unknown free-surface elevation at the new
-time level to the unknown velocity at that same level.
+\subsection{Configuração da aplicação}
 
-Writing $\Delta t$ for the time step and using superscripts
-$n$ and $n+1$ for consecutive time levels, the discrete equations
-are
-\begin{align}
-    \frac{\eta^{n+1}-\eta^n}{\Delta t}
-    + \nabla_h\cdot(H\mathbf{u}^{n+1}) & = 0,
-    \label{eq:discrete_continuity}
-    \\
-    \frac{\mathbf{u}^{n+1}-\mathbf{u}^n}{\Delta t}
-    + g\nabla_h\eta^{n+1}
-    + f\mathbf{k}\times\mathbf{u}^{n}  & = 0,
-    \label{eq:discrete_momentum}
-\end{align}
-where $\nabla_h$ and $\nabla_h\cdot$ denote the discrete gradient
-and divergence operators.
-
-Eliminating the new velocity from these equations leads to a
-linear system for the free-surface elevation:
+O domínio retangular tem dimensões $L_x=6000\,\mathrm{m}$ e $L_y=3000\,\mathrm{m}$. O canal central ocupa $1350\leq y\leq1650\,\mathrm{m}$, tem largura de $300\,\mathrm{m}$ e profundidade batimétrica $h=5\,\mathrm{m}$. A plataforma adjacente tem profundidade $h=0{,}5\,\mathrm{m}$. A fronteira oeste é aberta somente no trecho do canal; as demais fronteiras são impermeáveis. A elevação prescrita na abertura é
 \begin{equation}
-    A_h\eta^{n+1}=b_h^n,
-    \label{eq:linear_system}
+\eta_b(t)=0{,}4\sin\left(\frac{2\pi t}{T_{M_2}}\right),
+\qquad T_{M_2}=12\,\mathrm{h},
+\label{eq:tide}
 \end{equation}
-where
-\begin{equation}
-    A_h =
-    I-g\Delta t^2
-    \nabla_h\cdot\bigl(H\nabla_h\bigr).
-    \label{eq:discrete_operator}
-\end{equation}
-Here, $I$ is the identity operator and $b_h^n$ is determined by
-the solution at the previous time level.
+e o estado inicial é de repouso. Adotam-se $g=9{,}81\,\mathrm{m/s^2}$, forçamentos de superfície nulos ($\tau_x=\tau_y=0$) e coeficiente de Chezy $C_z=80\,\mathrm{m}^{1/2}/\mathrm{s}$ para o atrito de fundo.
 
-The matrix representation of $A_h$ is sparse because the
-finite-difference operators couple each grid point only to a
-small number of neighboring points. This sparsity makes the
-problem suitable for iterative linear solvers.
+Foram usadas duas malhas: uma grossa, $N_x\times N_y=40\times20$, com $\Delta x=\Delta y=150\,\mathrm{m}$, e uma fina, $120\times60$, com $\Delta x=\Delta y=50\,\mathrm{m}$. Na simulação de dez ciclos (120 h), as configurações são: malha grossa com $\Delta t=60\,\mathrm{s}$ e $\tau=30\,\mathrm{s}$; malha grossa com $\Delta t=360\,\mathrm{s}$ e $\tau=30\,\mathrm{s}$; e malha fina com $\Delta t=60\,\mathrm{s}$ e $\tau=15\,\mathrm{s}$.
 
-A compatible flux-form discretization will be selected so that
-the resulting matrix is symmetric positive definite under the
-adopted boundary conditions. In particular, if the discrete
-divergence and gradient operators are negative adjoints and
-$H$ is represented by a positive diagonal matrix $H_h$, then
-\begin{equation}
-    A_h =
-    I+g\Delta t^2 G_h^\top H_hG_h,
-    \label{eq:spd_operator}
-\end{equation}
-where $G_h$ is the discrete gradient matrix. This representation
-provides a mathematical basis for investigating the Conjugate
-Gradient method. Symmetry and positive definiteness will be
-verified for the implemented system before this method is used.
+A implementação-base foi escrita em Python, utilizando NumPy para operações com arranjos e Matplotlib para visualização. Os operadores, produtos matriz-vetor, solucionadores, precondicionadores e rotinas de avanço temporal foram construídos no próprio projeto. O notebook e seus resultados são a fonte dos dados, tabelas e figuras deste texto.
 
-The classical semi-implicit shallow water formulation of
-Casulli \cite{casulli1990} and the conjugate-gradient approach
-studied by Bonaventura and Rosatti \cite{bonaventura2002}
-provide the principal methodological foundations for this
-part of the work.
+\paragraph{Disponibilidade do código e reprodutibilidade.}
+O código-fonte, os experimentos computacionais e os resultados
+utilizados neste trabalho estão documentados em um notebook
+Jupyter, disponibilizado publicamente no repositório do projeto.
+O notebook pode ser acessado diretamente em
+\href{https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.ipynb}{Implementation.ipynb}. Os arquivos complementares, incluindo
+as figuras e demais materiais computacionais, encontram-se
+disponíveis na
+\href{https://github.com/Ederson-Passos/applied-numerical-methods/tree/main/docs/computational_work}{pasta computational\_work do repositório}.
 
-The experiments will investigate two main factors: spatial
-resolution and coefficient heterogeneity. First, the grid will be
-progressively refined while the time step and the remaining
-parameters are held fixed. This experiment will examine how
-the dimension and spectral properties of $A_h$
-change with spatial resolution.
+\subsection{Declaração de uso de ferramenta de inteligência artificial}
 
-Second, the depth coefficient will be varied while the grid and
-time step remain fixed. The heterogeneity will be quantified by
-the contrast ratio
-\begin{equation}
-    \chi=\frac{H_{\max}}{H_{\min}},
-\end{equation}
-where $H_{\min}>0$. This experiment will investigate whether
-changes in coefficient contrast are associated with changes
-in the conditioning of the matrix and the convergence behavior
-of the iterative solvers.
+Foi utilizada a ferramenta ChatGPT, desenvolvida pela OpenAI, e Gemini, do Google,
+como recurso de apoio à elaboração deste trabalho. Sua utilização
+compreendeu o auxílio na organização da estrutura do manuscrito,
+na redação e revisão linguística, na interpretação e exposição
+textual dos resultados registrados no notebook, bem como na
+preparação e organização dos arquivos LaTeX.
 
-The principal methods to be compared are the unpreconditioned
-Conjugate Gradient method, Jacobi-preconditioned Conjugate
-Gradient, and incomplete-Cholesky-preconditioned Conjugate
-Gradient. The choice of these methods is motivated by the
-literature on iterative methods for sparse linear systems and
-preconditioning techniques \cite{saad2003,benzi2002}. More
-recent research also investigates advanced preconditioning
-strategies for hyperbolic PDE systems, including numerical
-experiments involving shallow water equations
-\cite{krzysik2025}.
-
-The evaluation will record the iteration count, relative residual
-norm, estimated condition number, and computational time.
-Preconditioner construction time and solution time will be
-reported separately. Since the coefficient matrix remains
-unchanged across time steps when the grid, depth profile, and
-time step are fixed, the study will also examine the effect of
-reusing a preconditioner across repeated linear solves.
-
-This cost-aware comparison constitutes the principal
-methodological extension of the work: rather than evaluating
-preconditioners only by their iteration counts, it will examine
-when the reduction in solution cost compensates for the
-additional setup cost. The implementation will use consistent
-stopping tolerances and initial guesses to ensure meaningful
-comparisons.
-
-The main research question is therefore:
-
-\begin{quote}
-    How do spatial refinement and depth-coefficient heterogeneity
-    affect the conditioning and iterative convergence of sparse
-    linear systems arising from the semi-implicit shallow water
-    equations, and under what conditions does incomplete Cholesky
-    preconditioning provide a computational advantage over
-    unpreconditioned and Jacobi-preconditioned Conjugate Gradient?
-\end{quote}
+A ferramenta não foi utilizada para executar os experimentos
+computacionais ou produzir os dados numéricos apresentados.
+A implementação dos métodos, a execução dos experimentos e a
+verificação dos resultados são de responsabilidade do autor,
+que revisou o conteúdo produzido com auxílio das ferramentas. Todo o código gerado foi manufaturado pelo autor, com apoio de revisão do modelo de IA em pontos específicos.

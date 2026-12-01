@@ -1,0 +1,153 @@
+\section{Métodos e técnicas}
+
+\subsection{Modelo contínuo e separação temporal}
+
+Sejam $u(x,y,t)$ e $v(x,y,t)$ as componentes horizontais da velocidade média na vertical, $\eta(x,y,t)$ a elevação da superfície livre, $h(x,y)$ a profundidade batimétrica e $H=h+\eta$ a profundidade total. O sistema utilizado no notebook é
+\begin{align}
+&\frac{\partial u}{\partial t}+u\frac{\partial u}{\partial x}+v\frac{\partial u}{\partial y}
+=-g\frac{\partial\eta}{\partial x}-\gamma u+\tau_x,
+\label{eq:momentum-x}\\
+&\frac{\partial v}{\partial t}+u\frac{\partial v}{\partial x}+v\frac{\partial v}{\partial y}
+=-g\frac{\partial\eta}{\partial y}-\gamma v+\tau_y,
+\label{eq:momentum-y}\\
+&\frac{\partial\eta}{\partial t}+\frac{\partial(Hu)}{\partial x}+\frac{\partial(Hv)}{\partial y}=0.
+\label{eq:continuity}
+\end{align}
+A forma semi-implícita separa os termos convectivos e os coeficientes conhecidos dos termos associados à propagação de ondas de gravidade. A atualização das velocidades usa o gradiente da nova elevação, enquanto a profundidade e o coeficiente de atrito são avaliados no estado conhecido. Essa organização produz um sistema linear para a elevação em vez de um sistema não linear acoplado \citep{casulli1990}.
+
+O tratamento Euleriano--Lagrangiano da advecção acompanha a trajetória característica para trás no tempo. Essa escolha está diretamente relacionada à linha de métodos Euleriano--Lagrangianos para problemas hiperbólicos e dominados por convecção, discutida por Casulli, e à aplicação a correntes de maré em trabalhos subsequentes \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}. A análise de estabilidade para SWE unidimensionais de Casulli e Cheng é usada aqui como referência metodológica para a localização da avaliação explícita, não como uma validação quantitativa do modelo bidimensional implementado.
+
+\subsection{Malha escalonada e operadores discretos}
+
+A elevação $\eta_{i,j}$ e a batimetria são armazenadas nos centros das células; $u_{i+1/2,j}$ ocupa as faces verticais e $v_{i,j+1/2}$ as faces horizontais. Em notação NumPy, os arranjos têm dimensões $(N_y,N_x)$, $(N_y,N_x+1)$ e $(N_y+1,N_x)$, respectivamente. A Figura~\ref{fig:grid-main} apresenta essa organização; a Figura~\ref{fig:bathy-main} mostra a batimetria na malha fina.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{swe_staggered_grid.pdf}
+\caption{Malha escalonada usada na discretização. A elevação ocupa os centros e as velocidades ocupam as faces, com dimensões adicionais nas fronteiras. Fonte: saída do notebook do autor.}
+\label{fig:grid-main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{swe_bathymetry_fine.pdf}
+\caption{Batimetria do canal central e da plataforma na malha fina. As faces de velocidade recebem profundidades interpoladas a partir da batimetria escalar, conforme a convenção de interface implementada. Fonte: saída do notebook do autor.}
+\label{fig:bathy-main}
+\end{figure}
+
+O gradiente discreto transforma valores escalares nos centros em valores nas faces. Para faces internas,
+\begin{equation}
+(G_x\eta)_{i+1/2,j}=\frac{\eta_{i+1,j}-\eta_{i,j}}{\Delta x},\qquad
+(G_y\eta)_{i,j+1/2}=\frac{\eta_{i,j+1}-\eta_{i,j}}{\Delta y}.
+\label{eq:gradient}
+\end{equation}
+A divergência leva os fluxos definidos nas faces aos centros:
+\begin{equation}
+(D\boldsymbol{q})_{i,j}=
+\frac{q^x_{i+1/2,j}-q^x_{i-1/2,j}}{\Delta x}
++\frac{q^y_{i,j+1/2}-q^y_{i,j-1/2}}{\Delta y}.
+\label{eq:divergence}
+\end{equation}
+Esses operadores foram verificados com funções lineares e fluxos de divergência constante. A soma discreta da divergência foi comparada ao fluxo líquido nas fronteiras, verificando o cancelamento dos fluxos internos por pares. A formulação de diferenças finitas e a análise de consistência dessas aproximações inserem-se no quadro de análise numérica de problemas diferenciais \citep{atkinson2009}; o cálculo diferencial subjacente às expressões é o contexto matemático apresentado por Courant \citep{courant1963}.
+
+A fronteira oeste é aberta apenas nas linhas do canal e recebe a elevação dada por \eqref{eq:tide}. Nas paredes norte, sul e leste, e nos trechos oeste fora do canal, a velocidade normal é nula. A Figura~\ref{fig:forcing-main} registra o forçamento temporal M$_2$ e a Figura~\ref{fig:bc-main} apresenta as máscaras de fronteira.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{swe_tidal_boundary_forcing.pdf}
+\caption{Forçamento M$_2$ prescrito na fronteira oeste aberta: amplitude de $0{,}4\,\mathrm{m}$ e período de 12 h. Fonte: saída do notebook do autor.}
+\label{fig:forcing-main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\textwidth]{swe_boundary_conditions_map.pdf}
+\caption{Condições de contorno: abertura no trecho oeste correspondente ao canal e paredes impermeáveis nas demais partes do contorno. Fonte: saída do notebook do autor.}
+\label{fig:bc-main}
+\end{figure}
+
+\subsection{Construção do sistema linear}
+
+Em um passo $t_k\to t_{k+1}$, as equações discretizadas de momento são escritas como
+\begin{align}
+(1+\gamma_u^k\Delta t)u^{k+1}&=F_u^k-g\Delta t\,G_x\eta^{k+1}+\Delta t\,\tau_x,\\
+(1+\gamma_v^k\Delta t)v^{k+1}&=F_v^k-g\Delta t\,G_y\eta^{k+1}+\Delta t\,\tau_y,
+\end{align}
+onde $F_u^k$ e $F_v^k$ agregam os termos conhecidos, incluindo a contribuição convectiva explícita. Definindo
+\begin{equation}
+\alpha_u^k=\frac{1}{1+\gamma_u^k\Delta t},\quad
+\alpha_v^k=\frac{1}{1+\gamma_v^k\Delta t},\quad
+K_u^k=H_u^k\alpha_u^k,\quad K_v^k=H_v^k\alpha_v^k,
+\end{equation}
+e substituindo as velocidades na continuidade, obtém-se
+\begin{equation}
+\eta^{k+1}-g\Delta t^2\left[D_x(K_u^kG_x\eta^{k+1})+D_y(K_v^kG_y\eta^{k+1})\right]=b^k,
+\label{eq:eta-system}
+\end{equation}
+com $b^k$ formado pelos valores do estado anterior, pela advecção explícita e pelos dados da fronteira. Em forma matricial,
+\begin{equation}
+A\boldsymbol{\eta}^{k+1}=\boldsymbol{b}^{k}.
+\end{equation}
+A compatibilidade discreta entre gradiente e divergência permite escrever o operador como
+\begin{equation}
+\begin{aligned}
+A=I+g\Delta t^2\bigl(&G_x^\top K_u^kG_x\\
+&+G_y^\top K_v^kG_y\bigr),
+\end{aligned}
+\label{eq:A-system}
+\end{equation}
+com as contribuições especiais da fronteira aberta incorporadas separadamente.
+
+A aplicação local de $A$ usa o estêncil de cinco pontos
+\begin{equation}
+\begin{aligned}
+(Ax)_{i,j}={}&a_Px_{i,j}+a_Ex_{i+1,j}+a_Wx_{i-1,j}\\
+&+a_Nx_{i,j+1}+a_Sx_{i,j-1}.
+\end{aligned}
+\label{eq:stencil}
+\end{equation}
+Os coeficientes externos são proporcionais aos $K_u$ e $K_v$ nas faces correspondentes, ponderados por $g\Delta t^2/\Delta x^2$ ou $g\Delta t^2/\Delta y^2$; o coeficiente central soma a identidade e as contribuições das faces adjacentes. Na fronteira oeste aberta é adicionada a contribuição de Dirichlet. Cada linha contém no máximo cinco entradas não nulas.
+
+A representação \emph{matrix-free} armazena apenas os cinco campos de coeficientes e calcula $Ax$ diretamente. Isso evita a montagem de uma matriz densa e é apropriado para métodos iterativos que necessitam reiteradamente de produtos operador-vetor. Essa forma de implementação é compatível com a abordagem de métodos para sistemas lineares esparsos discutida por Saad \citep{saad2003}.
+
+\subsection{Propriedades algébricas e análise espectral}
+
+Com $K_u^k>0$ e $K_v^k>0$, a expressão \eqref{eq:A-system} permite escrever, para $x\neq0$,
+\begin{equation}
+x^\top Ax=\norm{x}_2^2+g\Delta t^2\left[
+(G_xx)^\top K_u^k(G_xx)+(G_yx)^\top K_v^k(G_yx)
+\right]>0.
+\label{eq:quadratic}
+\end{equation}
+A simetria decorre da forma produto-transposto. Assim, nas configurações e condições verificadas, o operador é simétrico definido positivo (SPD), o que satisfaz a hipótese estrutural do CG. A verificação computacional incluiu simetria dos acoplamentos entre células, positividade da diagonal e positividade de formas quadráticas de teste.
+
+Para matrizes SPD, o número de condição espectral é
+\begin{equation}
+\kappa_2(A)=\frac{\lambda_{\max}(A)}{\lambda_{\min}(A)}.
+\label{eq:kappa}
+\end{equation}
+A análise foi realizada por diagonalização simétrica das matrizes de referência e por métodos iterativos de potência, potência inversa e Lanczos, este último utilizando somente aplicações \emph{matrix-free}. O emprego de métodos de Krylov para sistemas esparsos e a interpretação de aproximações espectrais seguem a estrutura de referência de Saad \citep{saad2003}.
+
+\subsection{Solucionadores e precondicionadores}
+
+O Gradiente Conjugado resolve $Ax=b$ quando $A$ é SPD. A comparação foi realizada com o mesmo sistema, solução manufaturada, tolerância relativa $10^{-10}$, um aquecimento e cinco repetições. O PCG-Jacobi usa $M_J=\operatorname{diag}(A)$ e aplica $M_J^{-1}r=r/a_P$ elemento a elemento. O PCG-SSOR usa a decomposição $A=D+L+U$, com $U=L^\top$, e
+\begin{equation}
+M_{\mathrm{SSOR}}=\frac{1}{\omega(2-\omega)}(D+\omega L)D^{-1}(D+\omega U),\qquad 0<\omega<2.
+\label{eq:ssor}
+\end{equation}
+A teoria e a prática de precondicionamento de sistemas lineares de grande porte são discutidas por Benzi; sua revisão fornece o enquadramento para comparar a redução de iterações com o custo operacional do precondicionador \citep{benzi2002}. O método de CG para discretizações semi-implícitas conservativas de SWE em malhas estruturadas refinadas é relacionado ao estudo de Bonaventura e Rosatti \citep{bonaventura2002}; o algoritmo cascadic desse trabalho, porém, não foi implementado neste notebook.
+
+Como alternativa, foi construído um esquema ADI a partir da decomposição direcional $A=A_x+A_y$. Cada meio-passo gera sistemas tridiagonais independentes, resolvidos pelo algoritmo de Thomas, cuja complexidade por linha é linear no número de incógnitas. O parâmetro $p$ foi variado experimentalmente. O uso de estratégias de precondicionamento em sistemas hiperbólicos também aparece em abordagens mais recentes, como a solução paralela no tempo com precondicionamento em variáveis características; essa estratégia não faz parte do presente código \citep{krzysik2025}.
+
+\subsection{Avanço hidrodinâmico, ELM e Chezy}
+
+O passo temporal segue a sequência: atualizar as profundidades nas faces; calcular os termos convectivos por ELM; avaliar o coeficiente de Chezy no estado conhecido; montar e resolver \eqref{eq:eta-system}; e recuperar $u^{k+1}$ e $v^{k+1}$. No ELM, cada ponto de chegada é retrotransportado até seu ponto de partida e os campos são interpolados bilinearmente; a trajetória é integrada em subpassos para reduzir o risco de cruzar fronteiras sólidas. O coeficiente de atrito é
+\begin{equation}
+\gamma=\frac{g\sqrt{u^2+v^2}}{C_z^2H},\qquad C_z=80,
+\label{eq:chezy}
+\end{equation}
+com interpolação da componente transversal da velocidade para a face apropriada. O tratamento de termos convectivos com características para trás é coerente com a motivação Euleriano--Lagrangiana dos trabalhos citados acima \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}.
+
+\subsection{Protocolo de verificação}
+
+A sequência de testes incluiu: reprodução de gradiente de funções lineares; divergência conhecida; conservação discreta por soma telescópica; condições de contorno; identidade discreta de Green; equivalência entre o operador explícito e o \emph{matrix-free}; solução manufaturada para os solvers; resíduos lineares, continuidade local, balanço global de massa e positividade de $H$; testes unitários da correção de fronteira e de atrito; e comparação do estado em 108 h e 120 h. A precisão da implementação-base foi mantida em `float64`. Essa hierarquia separa verificação do código e validação física, distinção importante em análise numérica \citep{atkinson2009,konzen2026a}.
