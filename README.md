@@ -62,12 +62,12 @@ Because raw binary fields and CRAY X-MP/48 machine code from 1990 are not publis
 
 ## 3. Mathematical Model
 
-Under the hydrostatic pressure assumption—valid when the characteristic horizontal wavelength $L$ is much larger than the vertical water column depth $H$ ($H/L \ll 1$)—two-dimensional free-surface flow of an incompressible fluid forms a quasilinear hyperbolic system of partial differential equations in $(x, y, t)$. Following Casulli (1990) and the Stage 0–1 formulation in the notebook (where free-surface elevation is denoted interchangeably by $z(x,y,t)$ or $\eta(x,y,t)$), the governing momentum and continuity equations are:
+Under the hydrostatic pressure assumption—valid when the characteristic horizontal wavelength $L$ is much larger than the vertical water column depth $H$ ($H/L \ll 1$)—two-dimensional free-surface flow of an incompressible fluid forms a quasilinear hyperbolic system of partial differential equations in $(x, y, t)$. Following Casulli (1990) and the Stage 0–1 formulation in the notebook, where free-surface elevation is denoted interchangeably by $z(x,y,t)$ or $\eta(x,y,t)$, the governing momentum and continuity equations are:
 
 $$
 \begin{aligned}
-& \frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} = -g\frac{\partial \eta}{\partial x} - \gamma u + \tau_x, \\[6pt]
-& \frac{\partial v}{\partial t} + u\frac{\partial v}{\partial x} + v\frac{\partial v}{\partial y} = -g\frac{\partial \eta}{\partial y} - \gamma v + \tau_y, \\[6pt]
+& \frac{\partial u}{\partial t} + u\frac{\partial u}{\partial x} + v\frac{\partial u}{\partial y} = -g\frac{\partial \eta}{\partial x} - \gamma u + \tau_x, \\\\[6pt]
+& \frac{\partial v}{\partial t} + u\frac{\partial v}{\partial x} + v\frac{\partial v}{\partial y} = -g\frac{\partial \eta}{\partial y} - \gamma v + \tau_y, \\\\[6pt]
 & \frac{\partial \eta}{\partial t} + \frac{\partial (Hu)}{\partial x} + \frac{\partial (Hv)}{\partial y} = 0,
 \end{aligned}
 $$
@@ -92,7 +92,7 @@ To benchmark the scheme, the notebook reproduces Casulli's rectangular basin $\O
 $$
 h(x,y) =
 \begin{cases}
-5.0\ \mathrm{m}, & (x,y) \in \Omega_{\mathrm{canal}}, \\[4pt]
+5.0\ \mathrm{m}, & (x,y) \in \Omega_{\mathrm{canal}}, \\\\[4pt]
 0.5\ \mathrm{m}, & (x,y) \in \Omega \setminus \Omega_{\mathrm{canal}}.
 \end{cases}
 $$
@@ -152,7 +152,7 @@ where the five-point stencil applies $(Ax)_{i,j} = a_P x_{i,j} + a_E x_{i+1,j} +
 
 ### Stage 4 — Spectral Analysis and Iterative Solvers
 Assembles explicit dense reference matrices $A$ ($800 \times 800$ and $7200 \times 7200$) solely to validate the matrix-free operator and compute exact spectra via `numpy.linalg.eigvalsh`, followed by quantile/ECDF characterization and three matrix-free extreme-eigenvalue estimators: Power Method ($\lambda_{\max}$), Inverse Power Method with inner CG ($\lambda_{\min}$), and completely reorthogonalized Lanczos ($m = 120, 240, 480$). Investigates spectral sensitivity across $C_r \in \{2, 8, 20\}$, uniform vs. channel bathymetries, and mesh refinement ($40\times 20 \to 80\times 40 \to 120\times 60$) at fixed $C_r = 8$. Implements and benchmarks three acceleration strategies against `CG`:
-- **PCG-Jacobi:** diagonal scaling $M_J = \operatorname{diag}(A) = a_P$ applied elementwise ($z = r/a_P$).
+- **PCG-Jacobi:** diagonal scaling $M_J = \mathrm{diag}(A) = a_P$ applied elementwise ($z = r/a_P$).
 - **PCG-SSOR:** symmetric triangular sweeps $(D+\omega L)D^{-1}(D+\omega U)/[\omega(2-\omega)]$, with $\omega$ sensitivity scans ($\omega \in [0.5, 1.8]$).
 - **ADI + Batched Thomas (TDMA):** directional splitting $A = A_x + A_y$ iterated with shift parameter $p$, accelerated across all independent rows/columns simultaneously using a vectorized Thomas solver and tuned across $p \in [0.1, 100]$.
 
@@ -210,11 +210,11 @@ All solvers were evaluated on the identical manufactured linear system (`seed=42
 | Solver Method | Coarse Iter. ($N=800$) | Coarse Median Time (SD) | Coarse Rel. Residual | Fine Iter. ($N=7200$) | Fine Median Time (SD) | Fine Rel. Residual |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **CG** (unpreconditioned) | $75$ | $0.002910\ \mathrm{s}$ ($\pm 0.000921$) | $6.891\times 10^{-11}$ | $229$ | $0.019725\ \mathrm{s}$ ($\pm 0.002120$) | $9.055\times 10^{-11}$ |
-| **PCG-Jacobi** ($M = \operatorname{diag}(A)$) | $56$ | **$0.001831\ \mathrm{s}$** ($\pm 0.000263$) | $9.472\times 10^{-11}$ | $155$ | **$0.013955\ \mathrm{s}$** ($\pm 0.000597$) | $8.675\times 10^{-11}$ |
+| **PCG-Jacobi** ($M = \mathrm{diag}(A)$) | $56$ | **$0.001831\ \mathrm{s}$** ($\pm 0.000263$) | $9.472\times 10^{-11}$ | $155$ | **$0.013955\ \mathrm{s}$** ($\pm 0.000597$) | $8.675\times 10^{-11}$ |
 | **PCG-SSOR** | **$19$** | $0.032559\ \mathrm{s}$ ($\pm 0.001091$) | $6.136\times 10^{-11}$ | **$38$** | $0.521316\ \mathrm{s}$ ($\pm 0.060315$) | $6.049\times 10^{-11}$ |
 | **ADI** (batched Thomas) | $37$ | $0.028108\ \mathrm{s}$ ($\pm 0.000422$) | $5.599\times 10^{-11}$ | $111$ | $0.248062\ \mathrm{s}$ ($\pm 0.016587$) | $9.654\times 10^{-11}$ |
 
-*(Note: Cells 251 and 335 in the notebook cite timing figures from an earlier benchmark run—CG `0.004069`/`0.015576 s`, PCG-Jacobi `0.002121`/`0.011851 s`, PCG-SSOR `0.029380`/`0.506606 s`, ADI `0.024757`/`0.230001 s`—which exhibit identical iteration counts, residuals $\le 10^{-10}$, and the exact same solver ranking; the table above reports the final saved DataFrame output in Cell 246 matching the Stage 4.9 figures.)*
+> **Note:** Cells 251 and 335 in the notebook cite timing figures from an earlier benchmark run—CG `0.004069`/`0.015576 s`, PCG-Jacobi `0.002121`/`0.011851 s`, PCG-SSOR `0.029380`/`0.506606 s`, ADI `0.024757`/`0.230001 s`—which exhibit identical iteration counts, residuals $\le 10^{-10}$, and the exact same solver ranking; the table above reports the final saved DataFrame output in Cell 246 matching the Stage 4.9 figures.
 
 Batched vectorization of the Thomas solver inside ADI accelerated ADI itself by **`4.88x`** on the coarse grid and **`9.48x`** on the fine grid (at $p=1$, Cell 237) with `0.000e+00` discrepancy. Nevertheless, because $T_{\mathrm{total}} \approx N_{\mathrm{iter}}\,T_{\mathrm{iter}}$, sequential triangular substitutions in Python make `PCG-SSOR` substantially slower per iteration than the vectorized elementwise division of `PCG-Jacobi`.
 
