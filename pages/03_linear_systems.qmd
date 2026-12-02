@@ -1,0 +1,122 @@
+---
+title: "3. Pentadiagonal Linear Systems"
+subtitle: "Algebraic Velocity Elimination, Matrix-Free Five-Point Stencil, and SPD Operator Verification"
+---
+
+[Notebook provenance: Stage 3 (`Cells 52–115`) and Stage 4.1 (`Cells 119–124`) · `implementation.ipynb`]{.notebook-provenance}
+
+## Algebraic Elimination of Implicit Velocity Variables
+
+At time step $t^k \to t^{k+1}$, the semi-implicit discretization couples the unknown face velocities $(u^{k+1}, v^{k+1})$ and unknown cell-centered elevations $\eta^{k+1}$ through the discrete momentum and continuity equations (`Cell 52`):
+
+$$
+\begin{aligned}
+(1 + \gamma_u^k \Delta t)\, u^{k+1} &= F_u^k - g\Delta t\, G_x \eta^{k+1} + \Delta t\,\tau_x, \\[4pt]
+(1 + \gamma_v^k \Delta t)\, v^{k+1} &= F_v^k - g\Delta t\, G_y \eta^{k+1} + \Delta t\,\tau_y, \\[4pt]
+\eta^{k+1} &= \eta^k - \Delta t\Bigl[ D_x(H_u^k u^{k+1}) + D_y(H_v^k v^{k+1}) \Bigr].
+\end{aligned}
+$$
+
+Because $1 + \gamma^k \Delta t \ge 1 > 0$ on every face, defining the explicit damping factors $\alpha_u^k = (1 + \gamma_u^k\Delta t)^{-1}$ and $\alpha_v^k = (1 + \gamma_v^k\Delta t)^{-1}$ together with the effective face conductances $K_u^k = H_u^k \alpha_u^k \ge 0$ and $K_v^k = H_v^k \alpha_v^k \ge 0$ isolates the implicit velocities algebraically:
+
+$$
+u^{k+1} = \alpha_u^k F_u^k - g\Delta t\, \alpha_u^k G_x \eta^{k+1}, \qquad v^{k+1} = \alpha_v^k F_v^k - g\Delta t\, \alpha_v^k G_y \eta^{k+1}
+$$
+
+(for $\tau_x = \tau_y = 0$). Substituting $(u^{k+1}, v^{k+1})$ into the discrete continuity equation eliminates all velocity unknowns from the implicit solve, reducing the coupled hydrodynamic system of size $N + N_u + N_v$ to a scalar elliptic-like linear system of dimension $N = N_x N_y$ solely for $\boldsymbol{\eta}^{k+1}$:
+
+$$
+\eta^{k+1} - g\Delta t^2 \Bigl[ D_x(K_u^k G_x \eta^{k+1}) + D_y(K_v^k G_y \eta^{k+1}) \Bigr] = b^k
+\quad \Longleftrightarrow \quad
+A \boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k,
+$$
+
+with explicit right-hand side:
+
+$$
+b^k = \eta^k - \Delta t\Bigl[ D_x(K_u^k F_u^k) + D_y(K_v^k F_v^k) \Bigr] + b_{\mathrm{west}}^{k+1}.
+$$
+
+![Algebraic derivation of the scalar pentadiagonal linear system Aη = b by substituting implicit momentum equations into conservative continuity.](../docs/computational_work/figures/swe_linear_system_derivation.png)
+
+## Five-Point Stencil and Open-Boundary Diagonal Term
+
+Defining directional scaling constants $c_x = g\Delta t^2 / \Delta x^2$ and $c_y = g\Delta t^2 / \Delta y^2$, expanding the discrete flux divergence of $K^k G\eta^{k+1}$ on cell $(i, j)$ yields the five-point finite-difference stencil (`Cells 55–59`):
+
+$$
+(A\eta)_{i,j} = a_{P,i,j}\eta_{i,j} + a_{E,i,j}\eta_{i+1,j} + a_{W,i,j}\eta_{i-1,j} + a_{N,i,j}\eta_{i,j+1} + a_{S,i,j}\eta_{i,j-1},
+$$
+
+where off-diagonal coupling coefficients are nonpositive and vanish automatically on impermeable walls:
+
+$$
+\begin{aligned}
+a_{E,i,j} &= -c_x K_{u, i+1/2, j}^k, \qquad a_{W,i,j} = -c_x K_{u, i-1/2, j}^k \quad (i > 0,\ \text{else } 0), \\[4pt]
+a_{N,i,j} &= -c_y K_{v, i, j+1/2}^k, \qquad a_{S,i,j} = -c_y K_{v, i, j-1/2}^k \quad (j > 0,\ \text{else } 0),
+\end{aligned}
+$$
+
+and the central diagonal collects the identity mass contribution plus all active face conductances:
+
+$$
+a_{P,i,j} = 1 - (a_{E,i,j} + a_{W,i,j} + a_{N,i,j} + a_{S,i,j}) + d_{W,i,j}.
+$$
+
+On western channel-mouth cells ($i = 0$, $y_j \in [1350, 1650]\ \mathrm{m}$), the half-cell Dirichlet gradient $(G_x \eta)_{1/2, j}^{k+1} = 2(\eta_{0,j}^{k+1} - \eta_b^{k+1})/\Delta x$ contributes an additional positive diagonal reinforcement $d_{W,0,j} = 2 c_x K_{u, 1/2, j}^k$ (`15.696` on coarse and `141.264` on fine at rest, $\Delta t = 60\ \mathrm{s}$) and transfers the known tidal elevation to the right-hand side via $b_{\mathrm{west},0,j}^{k+1} = d_{W,0,j}\,\eta_b(t^{k+1})$.
+
+![Five-point stencil coupling cell (i, j) to its cardinal neighbors and generating the five non-zero diagonals of matrix A.](../docs/computational_work/figures/swe_five_point_stencil.png)
+
+## Pentadiagonal Sparsity and Matrix-Free Representation
+
+Under lexicographical ordering $p(i, j) = j N_x + i$, the five-point stencil maps to a **block-tridiagonal / pentadiagonal** matrix $A \in \mathbb{R}^{N \times N}$ with bandwidth $N_x$: main diagonal $p$, immediate horizontal neighbors $p \pm 1$, and vertical neighbors $p \pm N_x$.
+
+::: {layout-ncol=2}
+![Pentadiagonal sparsity pattern on the 40 × 20 coarse grid (800 × 800, 99.39% zeros).](../docs/computational_work/figures/results/matrices/swe_pentadiagonal_matrix_coarse.png)
+
+![Pentadiagonal sparsity pattern on the 120 × 60 fine grid (7200 × 7200, 99.93% zeros).](../docs/computational_work/figures/results/matrices/swe_pentadiagonal_matrix_fine.png)
+:::
+
+Storing $A$ as a dense matrix requires $\mathcal{O}(N^2)$ memory (`51,840,000` entries $\approx 395.5\ \mathrm{MiB}$ on $120 \times 60$, and over $100\ \mathrm{GiB}$ on $480 \times 240$), whereas over `99.9%` of entries are identically zero. Instead, `implementation.ipynb` (`Cells 80–87`) implements a **matrix-free stencil operator** `apply_operator(eta, aP, aE, aW, aN, aS)` that stores only five `(Ny, Nx)` arrays ($5N$ floats) and evaluates $A\mathbf{x}$ in $\mathcal{O}(N)$ vectorized array slices without ever assembling $A$ during hydrodynamic simulations.
+
+| Structural Property (`Cells 59, 63, 119, 123`) | Coarse Grid ($40 \times 20$) | Fine Grid ($120 \times 60$) |
+| :--- | :---: | :---: |
+| Grid cells $N = N_x N_y$ | $800$ | $7\,200$ |
+| Dense matrix entries $N^2$ | $640\,000$ | $51\,840\,000$ |
+| Nonzero entries `nnz` | $3\,880$ ($0.61\%$) | $35\,640$ ($0.07\%$) |
+| Sparsity (zero entries) | **$99.39\%$** | **$99.93\%$** |
+| Diagonal range $[a_{P,\min}, a_{P,\max}]$ ($\Delta t = 60\ \mathrm{s}$, rest) | $[2.5696, 36.7084]$ | $[15.1264, 354.1600]$ |
+| Off-diagonal minimum $a_{E,W,N,S,\min}$ | $-7.8480$ | $-70.6320$ |
+| West Dirichlet diagonal term $d_W$ | $15.6960$ ($2$ cells) | $141.2640$ ($6$ cells) |
+
+## Symmetry and Strict Positive Definiteness (SPD)
+
+For iterative Krylov methods such as Conjugate Gradient to be theoretically well-posed, $A$ must be symmetric and positive definite ($A = A^\top \succ 0$). Both properties follow analytically from the discrete operators and are verified numerically (`Cells 63, 86–87, 119–125`):
+
+1. **Exact symmetry ($A = A^\top$):** because $K_{u, i+1/2, j}^k$ is shared identically between cell $(i, j)$'s eastern face and cell $(i+1, j)$'s western face ($a_{E,i,j} = a_{W,i+1,j}$, and analogously $a_{N,i,j} = a_{S,i,j+1}$), $\langle \mathbf{x}, A\mathbf{y}\rangle = \langle A\mathbf{x}, \mathbf{y}\rangle$ holds to machine precision ($\lVert A - A^\top \rVert_\infty = 0.0$ on assembled reference matrices).
+2. **Strict diagonal dominance and Gershgorin lower bound:** for every cell $(i, j)$,
+
+$$
+a_{P,i,j} - \Bigl(\lvert a_{E,i,j}\rvert + \lvert a_{W,i,j}\rvert + \lvert a_{N,i,j}\rvert + \lvert a_{S,i,j}\rvert\Bigr) = 1 + d_{W,i,j} \ge 1.0.
+$$
+
+By Gershgorin's circle theorem and the discrete quadratic form
+
+$$
+\mathbf{x}^\top A \mathbf{x} = \lVert \mathbf{x} \rVert_2^2 + c_x \sum K_u^k (\Delta_x x)^2 + c_y \sum K_v^k (\Delta_y x)^2 + \sum_{\Gamma_{\mathrm{open}}} d_{W,0,j} x_{0,j}^2 \ge \lVert \mathbf{x} \rVert_2^2,
+$$
+
+every eigenvalue of $A$ satisfies $\lambda_i(A) \ge 1$ (`1.001952` on coarse and `1.001940` on fine due to the Dirichlet boundary pin $d_W > 0$), confirming that $A$ is strictly SPD (nonsingular M-matrix).
+
+## Stage 3 Verification: Manufactured CG, Velocity Recovery, and First-Step Conservation
+
+Before proceeding to spectral analysis, Stage 3 validates the complete matrix-free solver step (`Cells 93–114`):
+
+- **Manufactured-solution CG test (`Cell 93`):** unpreconditioned matrix-free Conjugate Gradient (`tol = 1e-10`) converges in **$75$ iterations** on the coarse grid (relative residual $6.888\times 10^{-11}$, solution error $2.302\times 10^{-10}$) and **$229$ iterations** on the fine grid (relative residual $9.061\times 10^{-11}$, solution error $1.309\times 10^{-9}$).
+- **Coupled first-step velocity recovery & shelf corner diffraction (`Cells 105–107`):** recovering $(u^1, v^1)$ from $\eta^1$ reveals localized velocity intensification where flow entering the western channel mouth diffracts around the $90^\circ$ solid-wall corners onto the $0.5\ \mathrm{m}$ shallow shelves ($y = 1275\ \mathrm{m}$ and $1675\ \mathrm{m}$ on the fine grid, reaching $9.912\times 10^{-3}\ \mathrm{m/s}$ vs. $7.228\times 10^{-3}\ \mathrm{m/s}$ inside the channel).
+- **Coupled first-step conservation (`Cells 112–114`):** local continuity residuals are $9.077\times 10^{-15}\ \mathrm{m}$ (coarse) and $9.847\times 10^{-14}\ \mathrm{m}$ (fine), with global relative mass conservation errors of $5.595\times 10^{-12}$ and $1.734\times 10^{-11}$.
+
+::: {layout-ncol=2}
+![Physical mechanism of lateral diffraction and velocity concentration onto the 0.5 m shallow shelf near the western channel mouth corners.](../docs/computational_work/figures/results/swe_shallow_shelf_velocity_concentration.png)
+
+![Summary of Stage 3 algebraic, manufactured-solution, and first-step conservation verifications on both reference grids.](../docs/computational_work/figures/results/swe_section3_validation_summary.png)
+:::

@@ -1,0 +1,90 @@
+---
+title: "6. Hydrodynamic Simulation"
+subtitle: "Ten-Cycle M₂ Tidal Integration, Regional Minimum-Depth Diagnostics, and Stage 5.7 Methodological Audit"
+---
+
+[Notebook provenance: Stage 5 (`Cells 252–312`) · `implementation.ipynb`]{.notebook-provenance}
+
+## Ten-Cycle Semi-Implicit Tidal Configurations
+
+In Stage 5, all numerical components—sub-stepped Eulerian–Lagrangian convection (`ELM`), quadratic Chézy bottom dissipation ($C_z = 80\ \mathrm{m^{1/2}/s}$), $M_2$ open-boundary tidal forcing ($A = 0.4\ \mathrm{m}$, $T = 12\ \mathrm{h}$), matrix-free pentadiagonal assembly, and `PCG-Jacobi` (`tol = 1e-10`)—are coupled into a nonlinear time-marching solver integrated from rest ($t = 0$) across **ten complete $M_2$ tidal periods ($120\ \mathrm{h} = 432\,000\ \mathrm{s}$)**.
+
+Three reference configurations (`Cell 254`) test spatial resolution and unconditional semi-implicit stability at large Courant numbers:
+
+1. **Coarse ($\Delta t = 60\ \mathrm{s}$, $\tau = 30\ \mathrm{s}$):** $40 \times 20$ mesh ($\Delta x = 150\ \mathrm{m}$), $2$ ELM substeps per step, $7\,200$ steps ($C_r \approx 3.96$ in the $5.0\ \mathrm{m}$ channel).
+2. **Coarse ($\Delta t = 360\ \mathrm{s}$, $\tau = 30\ \mathrm{s}$):** $40 \times 20$ mesh ($\Delta x = 150\ \mathrm{m}$), $12$ ELM substeps per step, $1\,200$ steps ($C_r \approx 23.8$ in the deep channel—far above the explicit CFL limit $C_r \le 1$).
+3. **Fine ($\Delta t = 60\ \mathrm{s}$, $\tau = 15\ \mathrm{s}$):** $120 \times 60$ mesh ($\Delta x = 50\ \mathrm{m}$), $4$ ELM substeps per step, $7\,200$ steps ($C_r \approx 11.9$ in the deep channel).
+
+## 3D Hydrodynamic Cycle Visualization (10th $M_2$ Period)
+
+Stage 5.8 (`Cells 310–312`) replays the converged 10th tidal cycle ($108\text{–}120\ \mathrm{h}$) on the audited $120 \times 60$ fine mesh at $10$-minute resolution ($73$ frames) to render the three-dimensional free-surface relief and velocity field. Because the full animated GIF (`casulli_stage59_hydrodynamic_cycle_3d.gif`) is `9.95 MiB`, the interactive panel below defaults to the high-resolution static high-tide frame and lets you switch to low water or load the full animation on demand:
+
+::: {.hydro-viewer-panel data-hydro-viewer="stage5"}
+::: {.hydro-viewer-controls}
+::: {.hydro-viewer-tabs role="group" aria-label="10th M2 cycle visualization selector"}
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="3D free-surface elevation and velocity field at high tide (10th M2 cycle, 120x60 fine grid)" data-hydro-caption="High-tide phase (flood crest): tidal wave entering the 5.0 m central channel and spreading laterally across the 0.5 m shelves.">High Tide Frame (PNG · 1.26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="3D free-surface elevation and velocity field at low water (10th M2 cycle, 120x60 fine grid)" data-hydro-caption="Low-water phase (t = 116.97 h, phase 8.97 h): ebb drawdown toward the western mouth with localized minimum depth H_min = 0.075859 m at the eastern channel–shelf step.">Low Water Frame (PNG · 1.19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Full 73-frame 3D animation of the 10th M2 tidal cycle from 108 to 120 hours" data-hydro-caption="Animated 10th M2 tidal cycle (108–120 h, 73 frames at 10-minute intervals) on the audited 120 × 60 fine grid.">Load Animated 3D Cycle (GIF · 9.95 MiB)</button>
+:::
+[Direct link to original GIF (`9.95 MiB`)](../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+:::
+
+![High-tide phase (flood crest): tidal wave entering the 5.0 m central channel and spreading laterally across the 0.5 m shelves.](../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+
+<div class="figure-caption" data-hydro-stage-caption="true">High-tide phase (flood crest): tidal wave entering the 5.0 m central channel and spreading laterally across the 0.5 m shelves.</div>
+:::
+
+::: {layout-ncol=2}
+![Three-dimensional basin state at high tide (10th M2 cycle, 120 × 60 fine grid).](../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png)
+
+![Three-dimensional basin state at low water showing shelf drainage into the central channel.](../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png)
+:::
+
+## Free-Surface Evolution, Velocity Fields, and Total Depth
+
+Across the first two cycles ($0\text{–}24\ \mathrm{h}$), initial start-up transients radiate and dissipate under bottom friction, rapidly locking into a periodic semidiurnal regime. Faster wave propagation inside the $5.0\ \mathrm{m}$ channel ($c \approx 7.0\ \mathrm{m/s}$) relative to the $0.5\ \mathrm{m}$ shelves ($c \approx 2.2\ \mathrm{m/s}$) bends co-tidal phase lines laterally: during flood, water rises first along the central channel and spills outward ($v \gtrless 0$) onto the shelves; during ebb, higher frictional resistance on the shallow shelves delays lateral drainage back into the channel.
+
+::: {layout-ncol=2}
+![Spatial anomaly of free-surface elevation η and horizontal velocity vectors across representative phases of the 10th M2 cycle.](../docs/computational_work/figures/results/casulli_stage5_fine_surface_evolution.png)
+
+![Spatial distribution of total water column depth H = h + η across the channel–shelf basin on the 120 × 60 fine mesh.](../docs/computational_work/figures/results/casulli_stage5_fine_total_depth.png)
+:::
+
+::: {layout-ncol=2}
+![120-hour time histories of free-surface elevation, maximum velocity magnitudes, and depth envelopes across the three simulations.](../docs/computational_work/figures/results/casulli_stage5_hydrodynamic_history.png)
+
+![PCG-Jacobi iteration counts per time step, local discrete continuity residual, and global relative mass conservation error over 0–120 h.](../docs/computational_work/figures/results/casulli_stage5_solver_and_conservation.png)
+:::
+
+## Regional Minimum-Depth Diagnostics (`Stage 5.6.1`)
+
+In all three 10-cycle runs, total water depth remains strictly positive ($H > 0$, no dry cells), but drops locally to $H_{\min} \approx 0.073\text{–}0.076\ \mathrm{m}$—slightly below the naive uniform-basin estimate $h_{\mathrm{sh}} - A = 0.5 - 0.4 = 0.10\ \mathrm{m}$. Stage 5.6.1 (`Cells 280–286`) performs a space-time diagnostic over the 10th cycle on the fine grid:
+
+- During flood and early ebb ($\tau_\phi \in [0, 8.0]\ \mathrm{h}$), the instantaneous minimum resides near the western mouth–shelf corners ($x = 25\ \mathrm{m}$, $\lvert y - 1500 \rvert = 175\text{–}225\ \mathrm{m}$).
+- Near low water ($t = 116.9667\ \mathrm{h}$, tidal phase $\tau_\phi = 8.9667\ \mathrm{h}$), the global minimum migrates to the **eastern end of the channel–shelf step** ($x = 5\,975\ \mathrm{m}$, symmetrically at $y = 1\,325\ \mathrm{m}$ and $y = 1\,675\ \mathrm{m}$, indices `j = 26, 33`, `i = 119`), where $\eta = -0.423709\ \mathrm{m}$ ($H_{\min} = 0.076291\ \mathrm{m}$ in baseline, $0.075859\ \mathrm{m}$ in corrected).
+- **Cumulative local continuity budget (`Cell 286`):** integrating face fluxes over all $720$ steps of the 10th cycle on both symmetric minimum cells (`j = 26` and `j = 33`, `i = 119`) confirms exact periodic closure: longitudinal convergence $+1.077644\ \mathrm{m}$ cancels transversal drainage $-1.077644\ \mathrm{m}$, returning $H$ from $0.516569\ \mathrm{m}$ ($108\ \mathrm{h}$) back to $0.516569\ \mathrm{m}$ ($120\ \mathrm{h}$) within $4.0\times 10^{-10}\ \mathrm{m}$ and $6.0\times 10^{-10}\ \mathrm{m}$.
+
+::: {layout-ncol=2}
+![Space-time tracking of regional minimum water depth across western corners, eastern channel–shelf interface, and shelf interior.](../docs/computational_work/figures/results/casulli_stage5_minimum_depth_diagnostics.png)
+
+![Cumulative 10th-cycle local continuity budget at the eastern channel–shelf interface cells confirming exact periodic mass closure.](../docs/computational_work/figures/results/casulli_stage57_cumulative_local_budget.png)
+:::
+
+## Stage 5.7 Methodological Audit: Baseline vs. Corrected Formulation
+
+Motivated by the local $H_{\min}$ observation, Section 5.7 (`Cells 287–309`) audits every line of the baseline Stage 5 solver against Equations (8)–(14) and Sections 3 and 7 of Casulli (1990). Two subtle methodological discrepancies were identified and resolved in isolated `_corrected` routines (preserving the baseline intact for transparent comparison):
+
+1. **Correction I — Temporal boundary splitting on $\Gamma_{\mathrm{open}}$:** The baseline evaluated the western open-face wet depth using $\eta_b(t^{n+1})$ simultaneously in both conductance $H_{\mathrm{west}}$ and the Dirichlet pressure gradient. Strict adherence to Casulli's explicit-coefficient / implicit-elevation splitting requires evaluating explicit face depth at time level $t^n$, $H_{\mathrm{west}}^n = h_{\mathrm{west}} + \eta_b(t^n)$, while reserving $\eta_b(t^{n+1})$ strictly for the implicit right-hand side $b_{\mathrm{west}}^{n+1}$ and velocity recovery gradient.
+2. **Correction II — Departure-point Chézy friction evaluation:** In Casulli's Lagrangian momentum discretization along characteristics, the explicit friction coefficient $\gamma^n$ multiplies velocity along the trajectory and should be evaluated at the bilinearly interpolated ELM departure points $(x_d, y_d)$ using $H^n(x_d, y_d)$, rather than at fixed Eulerian arrival faces.
+
+Five automated unit checks (`Tests A–E`, `Cell 291`) verify both corrections, and all three 10-cycle ($120\ \mathrm{h}$) simulations were re-executed (`Cells 299–305`):
+
+| Configuration ($120\ \mathrm{h}$) | $H_{\min}$ Baseline (m) | $H_{\min}$ Corrected (m) | Difference $\Delta H_{\min}$ (mm) | $H_{\max}$ Corrected (m) | PCG Iter. (Mean / Max) | Max Continuity Resid. (m) | Rel. Mass Error | Periodicity $\max\lvert\eta(120)-\eta(108)\rvert$ (m) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Coarse ($\Delta t = 60\ \mathrm{s}$)** | $0.072901$ | $0.072664$ | $-0.237$ | $5.434578$ | $47.86$ / $56$ | $5.591\times 10^{-10}$ | $2.014\times 10^{-7}$ | $1.316\times 10^{-12}$ |
+| **Coarse ($\Delta t = 360\ \mathrm{s}$)** | $0.073895$ | $0.073102$ | $-0.794$ | $5.418887$ | $111.57$ / $130$ | $8.605\times 10^{-9}$ | $9.441\times 10^{-8}$ | $2.075\times 10^{-12}$ |
+| **Fine ($\Delta t = 60\ \mathrm{s}$)** | $0.076291$ | $0.075859$ | $-0.432$ | $5.433344$ | $153.21$ / $180$ | $2.724\times 10^{-9}$ | $7.455\times 10^{-7}$ | $5.963\times 10^{-13}$ |
+
+Because both methodological corrections shift $H_{\min}$ by less than **$0.8\ \mathrm{mm}$** across all three configurations while preserving machine-precision periodicity ($\sim 10^{-13}$–$10^{-12}\ \mathrm{m}$) and conservation ($\le 7.46\times 10^{-7}$), the audit demonstrates conclusively that $H_{\min} \approx 0.076\ \mathrm{m}$ is an intrinsic hydrodynamic feature of the coupled channel–shelf resonance rather than an implementation bug.
+
+![Direct comparison of minimum water depth evolution H_min(t) between baseline and audited corrected formulations across all three 120 h configurations.](../docs/computational_work/figures/results/casulli_stage58_baseline_vs_corrected_hmin.png)

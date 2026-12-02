@@ -1,0 +1,586 @@
+/* ==========================================================================
+   Scientific Research Portal — Visual Identity
+   Project: Semi-Implicit Shallow Water Equations — Casulli (1990)
+   Palette harmonized with docs/computational_work/scripts/analysis/style.py
+   ========================================================================== */
+
+:root {
+  --swe-bg-page: #fdfcfa;
+  --swe-bg-surface: #faf8f3;
+  --swe-bg-subtle: #f5f1e9;
+  --swe-ink-primary: #11161c;
+  --swe-ink-body: #222c38;
+  --swe-ink-secondary: #283648;
+  --swe-ink-muted: #5a6672;
+  --swe-navy: #0d3149;
+  --swe-cerulean: #145374;
+  --swe-teal: #17575a;
+  --swe-terracotta: #8e321e;
+  --swe-amber: #8a5212;
+  --swe-border: #d8d0c4;
+  --swe-border-strong: #9aa5b1;
+  --swe-rule-heavy: #0d3149;
+  --swe-font-serif: "Source Serif 4", "Latin Modern Roman", "Charter", Georgia, Cambria, "Times New Roman", serif;
+  --swe-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --swe-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+
+/* Base Typography & Surface */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--swe-bg-page);
+  color: var(--swe-ink-body);
+  font-family: var(--swe-font-sans);
+  font-size: 1.01rem;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+
+main.content {
+  max-width: 54rem;
+}
+
+/* Headings — Restrained Academic Hierarchy */
+h1, .h1,
+h2, .h2,
+h3, .h3,
+h4, .h4 {
+  color: var(--swe-ink-primary);
+  font-family: var(--swe-font-serif);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.28;
+}
+
+h1.title {
+  color: var(--swe-navy);
+  font-size: 2.15rem;
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+p.subtitle,
+.quarto-title .subtitle {
+  color: var(--swe-ink-secondary);
+  font-family: var(--swe-font-serif);
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.45;
+  margin-top: 0.2rem;
+  margin-bottom: 1.1rem;
+}
+
+main.content h2 {
+  color: var(--swe-navy);
+  font-size: 1.52rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--swe-border);
+}
+
+main.content h3 {
+  color: var(--swe-ink-secondary);
+  font-size: 1.22rem;
+  margin-top: 1.85rem;
+  margin-bottom: 0.65rem;
+}
+
+main.content h4 {
+  color: var(--swe-ink-secondary);
+  font-family: var(--swe-font-sans);
+  font-size: 1.02rem;
+  font-weight: 600;
+  text-transform: none;
+  margin-top: 1.35rem;
+  margin-bottom: 0.45rem;
+}
+
+/* Links */
+a {
+  color: var(--swe-cerulean);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+a:hover,
+a:focus {
+  color: var(--swe-navy);
+  text-decoration-thickness: 1.5px;
+}
+
+/* Navigation Bar & Sidebar */
+.navbar {
+  background-color: var(--swe-bg-surface) !important;
+  border-bottom: 2px solid var(--swe-navy);
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.navbar-brand,
+.navbar-title {
+  color: var(--swe-navy) !important;
+  font-family: var(--swe-font-serif);
+  font-weight: 700;
+  font-size: 1.06rem;
+  text-decoration: none;
+}
+
+.navbar-nav .nav-link {
+  color: var(--swe-ink-secondary) !important;
+  font-size: 0.93rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+  color: var(--swe-navy) !important;
+}
+
+.dropdown-menu {
+  background-color: var(--swe-bg-page);
+  border: 1px solid var(--swe-border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.dropdown-item {
+  color: var(--swe-ink-body);
+  font-size: 0.91rem;
+  text-decoration: none;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--swe-bg-subtle);
+  color: var(--swe-navy);
+}
+
+.sidebar {
+  background-color: transparent;
+  border-right: 1px solid var(--swe-border);
+}
+
+.sidebar-navigation a {
+  text-decoration: none;
+  color: var(--swe-ink-secondary);
+  font-size: 0.91rem;
+}
+
+.sidebar-navigation a.active {
+  color: var(--swe-navy) !important;
+  font-weight: 600;
+  border-left: 2px solid var(--swe-navy);
+  padding-left: 0.45rem;
+}
+
+.sidebar-section .sidebar-item-text {
+  color: var(--swe-ink-primary);
+  font-weight: 600;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Right-hand TOC */
+#TOC {
+  border-left: 1px solid var(--swe-border);
+  padding-left: 0.85rem;
+  font-size: 0.87rem;
+}
+
+#TOC .nav-link {
+  text-decoration: none;
+  color: var(--swe-ink-muted);
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+}
+
+#TOC .nav-link.active,
+#TOC .nav-link:hover {
+  color: var(--swe-navy);
+}
+
+/* Academic Header Metadata Block (Homepage & Section Leads) */
+.academic-meta-header {
+  background-color: var(--swe-bg-surface);
+  border-top: 2px solid var(--swe-navy);
+  border-bottom: 1px solid var(--swe-border);
+  padding: 1.15rem 1.35rem;
+  margin: 1rem 0 1.75rem 0;
+}
+
+.academic-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.65rem 1.5rem;
+  font-size: 0.92rem;
+}
+
+.academic-meta-item strong {
+  display: block;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--swe-ink-muted);
+  margin-bottom: 0.1rem;
+}
+
+.academic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--swe-border);
+}
+
+.btn-academic {
+  display: inline-block;
+  padding: 0.42rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+  border: 1px solid var(--swe-navy);
+  color: var(--swe-navy);
+  background-color: var(--swe-bg-page);
+  border-radius: 2px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.btn-academic:hover,
+.btn-academic:focus {
+  background-color: var(--swe-navy);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.btn-academic-primary {
+  background-color: var(--swe-navy);
+  color: #ffffff;
+}
+
+.btn-academic-primary:hover,
+.btn-academic-primary:focus {
+  background-color: var(--swe-cerulean);
+  border-color: var(--swe-cerulean);
+  color: #ffffff;
+}
+
+/* Research Question & Theorem / Formulation Callout Boxes */
+.research-question-box {
+  background-color: var(--swe-bg-surface);
+  border-left: 3px solid var(--swe-navy);
+  padding: 1rem 1.25rem;
+  margin: 1.4rem 0;
+  font-family: var(--swe-font-serif);
+  font-size: 1.07rem;
+  color: var(--swe-ink-primary);
+}
+
+.research-question-box .rq-label {
+  display: block;
+  font-family: var(--swe-font-sans);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--swe-navy);
+  margin-bottom: 0.35rem;
+}
+
+.callout {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  border-top: 1px solid var(--swe-border) !important;
+  border-right: 1px solid var(--swe-border) !important;
+  border-bottom: 1px solid var(--swe-border) !important;
+  background-color: var(--swe-bg-surface) !important;
+}
+
+.callout.callout-note {
+  border-left: 3px solid var(--swe-navy) !important;
+}
+
+.callout.callout-important,
+.callout.callout-warning {
+  border-left: 3px solid var(--swe-terracotta) !important;
+}
+
+/* Mathematical Expressions */
+mjx-container[jax="CHTML"][display="true"],
+.math.display {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.65rem 0.5rem;
+  margin: 1.1rem 0;
+  background-color: var(--swe-bg-surface);
+  border-top: 1px solid var(--swe-border);
+  border-bottom: 1px solid var(--swe-border);
+}
+
+/* Booktabs-Style Scientific Tables */
+.table-responsive-academic {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.35rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+main.content table,
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  margin: 1.25rem 0;
+  background-color: var(--swe-bg-page);
+  border-top: 2px solid var(--swe-ink-primary);
+  border-bottom: 2px solid var(--swe-ink-primary);
+}
+
+main.content thead th,
+.table thead th {
+  background-color: var(--swe-bg-surface);
+  color: var(--swe-ink-primary);
+  font-weight: 600;
+  border-bottom: 1.2px solid var(--swe-ink-secondary);
+  padding: 0.55rem 0.7rem;
+  vertical-align: bottom;
+}
+
+main.content tbody td,
+.table tbody td {
+  padding: 0.48rem 0.7rem;
+  border-bottom: 1px solid #e7e1d6;
+  color: var(--swe-ink-body);
+  vertical-align: top;
+}
+
+main.content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+main.content tbody tr:hover td {
+  background-color: var(--swe-bg-surface);
+}
+
+/* Scientific Figures & Captions */
+figure,
+.quarto-figure {
+  background-color: var(--swe-bg-surface);
+  border: 1px solid var(--swe-border);
+  padding: 0.85rem;
+  margin: 1.65rem 0;
+}
+
+figure img,
+.quarto-figure img,
+p > img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+figcaption,
+.figure-caption {
+  color: var(--swe-ink-secondary);
+  font-size: 0.87rem;
+  line-height: 1.5;
+  margin-top: 0.65rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--swe-border);
+  text-align: left;
+}
+
+/* Controlled 3D Hydrodynamic Cycle Viewer */
+.hydro-viewer-panel {
+  background-color: var(--swe-bg-surface);
+  border: 1px solid var(--swe-border-strong);
+  padding: 1rem;
+  margin: 1.65rem 0;
+}
+
+.hydro-viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--swe-border);
+}
+
+.hydro-viewer-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.hydro-tab-btn {
+  padding: 0.34rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--swe-ink-secondary);
+  background-color: var(--swe-bg-page);
+  border: 1px solid var(--swe-border-strong);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.hydro-tab-btn.is-active,
+.hydro-tab-btn:hover {
+  background-color: var(--swe-navy);
+  border-color: var(--swe-navy);
+  color: #ffffff;
+}
+
+.hydro-viewer-meta {
+  font-size: 0.8rem;
+  color: var(--swe-ink-muted);
+}
+
+/* Section Index Directory (Homepage — Non-marketing Academic Index) */
+.section-index-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+  gap: 0.9rem;
+  margin: 1.25rem 0 1.75rem 0;
+}
+
+.section-index-entry {
+  border: 1px solid var(--swe-border);
+  background-color: var(--swe-bg-surface);
+  padding: 0.9rem 1.05rem;
+}
+
+.section-index-entry h3 {
+  font-size: 1.03rem;
+  margin: 0 0 0.35rem 0;
+  border: none;
+}
+
+.section-index-entry h3 a {
+  color: var(--swe-navy);
+  text-decoration: none;
+}
+
+.section-index-entry h3 a:hover {
+  text-decoration: underline;
+}
+
+.section-index-entry p {
+  font-size: 0.88rem;
+  color: var(--swe-ink-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.notebook-provenance {
+  font-family: var(--swe-font-mono);
+  font-size: 0.79rem;
+  color: var(--swe-ink-muted);
+  background-color: var(--swe-bg-subtle);
+  border: 1px solid var(--swe-border);
+  padding: 0.35rem 0.65rem;
+  margin-bottom: 1.25rem;
+  display: inline-block;
+}
+
+/* Code & Monospace */
+code {
+  font-family: var(--swe-font-mono);
+  font-size: 0.86em;
+  color: var(--swe-navy);
+  background-color: var(--swe-bg-subtle);
+  padding: 0.12em 0.32em;
+  border-radius: 2px;
+}
+
+pre code {
+  background-color: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+div.sourceCode,
+pre.sourceCode {
+  background-color: var(--swe-bg-surface);
+  border: 1px solid var(--swe-border);
+  border-radius: 2px;
+}
+
+/* Fallback Lightbox Overlay (active only when GLightbox is unavailable) */
+.swe-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: rgba(17, 22, 28, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.swe-lightbox-backdrop[hidden] {
+  display: none;
+}
+
+.swe-lightbox-backdrop img {
+  max-width: 94vw;
+  max-height: 82vh;
+  background-color: var(--swe-bg-surface);
+  border: 1px solid var(--swe-border);
+  padding: 0.4rem;
+}
+
+.swe-lightbox-caption {
+  color: #f5f1e9;
+  font-size: 0.9rem;
+  max-width: 60rem;
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.swe-lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  background: var(--swe-bg-page);
+  color: var(--swe-ink-primary);
+  border: 1px solid var(--swe-border);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+/* Footer */
+footer.footer {
+  background-color: var(--swe-bg-surface);
+  border-top: 1px solid var(--swe-border);
+  font-size: 0.86rem;
+  color: var(--swe-ink-muted);
+}
+
+@media (max-width: 768px) {
+  h1.title {
+    font-size: 1.72rem;
+  }
+  main.content h2 {
+    font-size: 1.32rem;
+  }
+  .academic-meta-header {
+    padding: 0.9rem 1rem;
+  }
+}

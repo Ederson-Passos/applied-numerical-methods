@@ -1,0 +1,85 @@
+---
+title: "7. Results and Discussion"
+subtitle: "Synthesis of Algebraic, Spectral, Solver, Hydrodynamic, and Complementary JAX CPU Findings"
+---
+
+[Notebook provenance: Stage 6 (`Cells 313–317`), Stage 7 (`Cells 318–330`), and Stage 8 (`Cells 331–335`) · `implementation.ipynb`]{.notebook-provenance}
+
+## Synthesis of Core Experimental Findings (Stages 2–5)
+
+The tables below consolidate the directly measured numerical quantities stored in `implementation.ipynb`, answering how semi-implicit discretization structure shapes operator conditioning, iterative solver cost, and multi-cycle hydrodynamic conservation.
+
+### 1. Operator Algebra and Spectral Extremes
+
+| Quantity | Coarse Mesh ($40 \times 20$) | Fine Mesh ($120 \times 60$) | Source Cells |
+| :--- | :---: | :---: | :---: |
+| Unknowns $N$ and matrix shape | $800$ ($800 \times 800$) | $7\,200$ ($7\,200 \times 7\,200$) | `119, 123` |
+| Nonzeros `nnz` and zero percentage | $3\,880$ ($99.39\%$ zeros) | $35\,640$ ($99.93\%$ zeros) | `119, 123` |
+| Symmetry error $\lVert A - A^\top \rVert_\infty$ | $0.0$ | $0.0$ | `119, 123` |
+| Strict diagonal dominance margin | $1.0$ | $1.0$ | `63` |
+| Exact $\lambda_{\min}(A)$ / $\lambda_{\max}(A)$ (`eigvalsh`) | $1.001952$ / $52.819746$ | $1.001940$ / $549.520284$ | `121, 125` |
+| Condition number $\kappa_2(A)$ | **$52.716864$** | **$548.456405$** | `177` |
+| Jacobi-preconditioned $\kappa_2(D^{-1/2}AD^{-1/2})$ | **$30.456607$** ($-42.2\%$) | **$299.470548$** ($-45.4\%$) | `201` |
+
+### 2. Iterative Solvers Performance (`tol = 1e-10`, `Cell 246`)
+
+| Solver | Coarse Iter. | Coarse Median Time (s) | Coarse Rel. Residual | Fine Iter. | Fine Median Time (s) | Fine Rel. Residual |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CG** | $75$ | $0.002910$ | $6.891\times 10^{-11}$ | $229$ | $0.019725$ | $9.055\times 10^{-11}$ |
+| **PCG-Jacobi** | $56$ | **$0.001831$** | $9.472\times 10^{-11}$ | $155$ | **$0.013955$** | $8.675\times 10^{-11}$ |
+| **PCG-SSOR** | **$19$** | $0.032559$ | $6.136\times 10^{-11}$ | **$38$** | $0.521316$ | $6.049\times 10^{-11}$ |
+| **ADI (batched Thomas)** | $37$ | $0.028108$ | $5.599\times 10^{-11}$ | $111$ | $0.248062$ | $9.654\times 10^{-11}$ |
+
+### 3. Audited 10-Cycle ($120\ \mathrm{h}$) Hydrodynamic Metrics (`Cell 305`)
+
+| Audited Configuration | Steps | $\max\lvert u \rvert$ / $\max\lvert v \rvert$ (m/s) | $H_{\min}$ / $H_{\max}$ (m) | PCG Iter. (Mean / Max) | Max Continuity Resid. (m) | Rel. Mass Error | $\max\lvert\eta(120)-\eta(108)\rvert$ (m) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Coarse ($\Delta t = 60\ \mathrm{s}$)** | $7\,200$ | $1.120533$ / $0.471720$ | $0.072664$ / $5.434578$ | $47.86$ / $56$ | $5.591\times 10^{-10}$ | $2.014\times 10^{-7}$ | $1.316\times 10^{-12}$ |
+| **Coarse ($\Delta t = 360\ \mathrm{s}$)** | $1\,200$ | $0.971899$ / $0.499273$ | $0.073102$ / $5.418887$ | $111.57$ / $130$ | $8.605\times 10^{-9}$ | $9.441\times 10^{-8}$ | $2.075\times 10^{-12}$ |
+| **Fine ($\Delta t = 60\ \mathrm{s}$)** | $7\,200$ | $1.192279$ / $0.732899$ | $0.075859$ / $5.433344$ | $153.21$ / $180$ | $2.724\times 10^{-9}$ | $7.455\times 10^{-7}$ | $5.963\times 10^{-13}$ |
+
+## Complementary Computational Experiments (Stages 6–7)
+
+Stages 6 and 7 extend the audited NumPy solver into `JAX 0.10.2` (`jax_enable_x64=True`, XLA JIT compilation via `jax.lax.scan` on CPU) to evaluate compiler fusion, multi-grid scaling, and short-time spatial refinement (`Cells 313–330`).
+
+### Numerical Equivalence and CPU Speedup (`Cells 317, 320, 333`)
+Across full 120-hour integrations on CPU, the XLA-compiled JAX solver reproduces the NumPy reference trajectories within $1.0\times 10^{-12}$ to $1.4\times 10^{-11}$ final state error (maximum historical deviation $\le 1.579\times 10^{-9}$), executing the 7,200-step fine simulation in **$91.69\ \mathrm{s}$** (vs. $\sim 208\ \mathrm{s}$ in baseline NumPy). In controlled 12-step warmed benchmarks ($\Delta t = 60\ \mathrm{s}$, $\tau = 15\ \mathrm{s}$), XLA kernel fusion yields **`4.90x`** speedup on $40 \times 20$ ($0.00665 \to 0.00136\ \mathrm{s/step}$) and **`5.44x`** speedup on $120 \times 60$ ($0.07978 \to 0.01466\ \mathrm{s/step}$).
+
+| Mesh ($N_x \times N_y$) | Cells $N$ | $\Delta x$ (m) | JAX Compile + Run (s) | JAX Warmed 12 Steps (s) | JAX Time / Step (s) | NumPy 12 Steps (s) | Speedup (NumPy / JAX) | State Arrays (MiB) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| $40 \times 20$ | $800$ | $150.0$ | $2.6230$ | $0.016281$ | $0.001357$ | $0.079772$ | **`4.90x`** | $0.0188$ |
+| $120 \times 60$ | $7\,200$ | $50.0$ | $2.9793$ | $0.175972$ | $0.014664$ | $0.957317$ | **`5.44x`** | $0.1662$ |
+| $240 \times 120$ | $28\,800$ | $25.0$ | $4.8837$ | $2.130134$ | $0.177511$ | Not run | — | $0.6619$ |
+| $480 \times 240$ | $115\,200$ | $12.5$ | $18.9667$ | $15.333145$ | $1.277762$ | Not run | — | $2.6422$ |
+
+Across these four grids ($800 \to 115\,200$ cells), empirical log-log regression of per-step JAX CPU runtime against cell count yields a scaling exponent of **`1.397`**, reflecting the combined growth of linear system size $\mathcal{O}(N)$ and `PCG-Jacobi` iteration count as $\Delta x$ decreases at fixed $\Delta t = 60\ \mathrm{s}$.
+
+::: {layout-ncol=3}
+![NumPy vs. JAX CPU per-step runtime comparison.](../docs/computational_work/figures/results/stage7_numpy_jax_cpu_comparison.png)
+
+![JAX CPU runtime scaling from 800 to 115,200 cells.](../docs/computational_work/figures/results/stage7_jax_cpu_scalability.png)
+
+![Transient spatial refinement differences at t = 1.5 h and 3.0 h.](../docs/computational_work/figures/results/stage7_spatial_convergence.png)
+:::
+
+## Separating Numerical Evidence from Scientific Interpretation
+
+To maintain methodological rigor, Stage 8 (`Cells 331–335`) explicitly separates directly measured facts from analytical interpretations:
+
+- **Direct numerical evidence:**
+  - The discrete operator $A$ is sparse (`>99.3%` zeros), symmetric to `0.0` error, and strictly diagonally dominant with margin `1.0`.
+  - Eigenvalues satisfy $\lambda_{\min} > 1.0019$, while $\kappa_2(A)$ grows with $C_r^2$ ($27.38 \to 2\,403.11$ on the channel grid) and tenfold under spatial refinement at fixed $\Delta t = 60\ \mathrm{s}$ ($52.72 \to 548.46$).
+  - `PCG-SSOR` requires the fewest iterations ($19$ and $38$), whereas `PCG-Jacobi` achieves the lowest median wall-clock time ($0.001831\ \mathrm{s}$ and $0.013955\ \mathrm{s}$).
+  - Across ten $M_2$ cycles, all three simulations remain positive-depth and strictly stable even at $\Delta t = 360\ \mathrm{s}$ ($C_r \approx 23.8$), with global mass errors $< 7.5\times 10^{-7}$ and periodic cycle differences $\sim 10^{-13}$–$10^{-11}$.
+  - Aligning temporal boundary splitting and departure-point Chézy evaluation in Stage 5.7 changes $H_{\min}$ by $< 0.8\ \mathrm{mm}$.
+
+- **Analytical and computational interpretations:**
+  - **Hardware–algorithm co-design:** Preconditioner effectiveness cannot be judged solely by spectral or iteration compression; data-parallel preconditioners (`PCG-Jacobi`) outperform Gauss–Seidel/SSOR sweeps in interpreted array environments unless low-level compiled kernels or multicolor reorderings remove sequential bottlenecks.
+  - **Physical origin of $H_{\min} \approx 0.076\ \mathrm{m}$:** Because $h_{\mathrm{sh}} = 0.5\ \mathrm{m}$ is the undisturbed shelf bathymetry and the $0.4\ \mathrm{m}$ tide is forced exclusively at the $5.0\ \mathrm{m}$ channel mouth, differential phase lag and lateral drawdown at the eastern channel–shelf step naturally allow local elevation $\eta$ to dip to $-0.424\ \mathrm{m}$ without violating mass conservation or positivity.
+
+## Explicitly Documented Limitations
+
+1. **Absence of closed-form analytical solution or physical wave-tank data:** The Casulli (1990) channel–shelf basin has no analytical closed-form solution for nonlinear tidal flow with discontinuous bathymetry and quadratic friction, nor does Casulli (1990) tabulate point-wise $H_{\min}$ values; verification establishes mathematical, spectral, and conservative consistency rather than external laboratory validation.
+2. **Asymptotic spatial convergence order not established (`Cell 328`):** In the transient refinement study ($40\times 20$, $120\times 60$, $240\times 120$ at $t = 1.5\ \mathrm{h}$ and $3.0\ \mathrm{h}$), relative $L_2$ differences decreased monotonically only for $u$ (`0.147453` $\to$ `0.092980` at $1.5\ \mathrm{h}$; `0.143868` $\to$ `0.123751` at $3.0\ \mathrm{h}$), whereas $\eta$, $H$, and $v$ increased across the $120\times 60 \to 240\times 120$ step due to sharper resolution of the discontinuous bathymetric interface and corner singularities, yielding `NaN` for empirical Richardson convergence order.
+3. **Partial NumPy scalability & state-only memory metric:** Direct NumPy vs. JAX timing comparisons were executed only on the $40\times 20$ and $120\times 60$ meshes (`NaN` on $240\times 120$ and $480\times 240$), and reported memory (`0.019` to `2.642 MiB`) counts only the three primary `float64` state arrays `(\eta, u, v)` rather than total XLA buffer allocation or process RSS.
+4. **GPU backend not evaluated (`Cell 315`):** Although an `NVIDIA GeForce GTX 1650` was present on the host machine, CUDA/cuDNN backend installation inside WSL was prevented by disk storage constraints; all JAX measurements strictly reflect CPU execution (`cpu:0`).
