@@ -1,0 +1,133 @@
+---
+title: "Semi-Implicit Shallow Water Equations"
+subtitle: "Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation"
+toc: true
+---
+
+::: {.academic-meta-header}
+::: {.academic-meta-grid}
+::: {.academic-meta-item}
+**Author**
+Éderson Passos Silva
+:::
+::: {.academic-meta-item}
+**Institution**
+Universidade Federal do Rio Grande do Sul — UFRGS
+:::
+::: {.academic-meta-item}
+**Graduate Program**
+Programa de Pós-Graduação em Matemática Aplicada (PPGMap)
+:::
+::: {.academic-meta-item}
+**Course**
+Applied Numerical Methods
+:::
+:::
+
+::: {.academic-actions}
+[Open Computational Notebook (`implementation.ipynb`)](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.ipynb){.btn-academic .btn-academic-primary target="_blank"}
+[Open Interactive Seminar Presentation](docs/computational_work/apresentacao_casulli_1990.html){.btn-academic target="_blank"}
+[Compiled Manuscript (PDF)](docs/computational_work/main.pdf){.btn-academic target="_blank"}
+[GitHub Repository](https://github.com/Ederson-Passos/applied-numerical-methods){.btn-academic target="_blank"}
+:::
+:::
+
+## Project Introduction and Scientific Motivation
+
+Numerical simulation of coastal, estuarine, and tidal flows requires integrating the two-dimensional Shallow Water Equations (2D SWE) over many tidal cycles in domains where water depth varies sharply between deep navigation channels and shallow intertidal shelves. Under explicit time-stepping schemes, numerical stability is governed by the Courant–Friedrichs–Lewy (CFL) condition associated with fast surface gravity waves propagating at celerity $c = \sqrt{gH}$, severely restricting the admissible time step $\Delta t$ even when the advective fluid velocity $\lVert \mathbf{u} \rVert$ is comparatively small.
+
+In a foundational contribution, **Vincenzo Casulli (1990)** (*Journal of Computational Physics*, 86(1), 56–74) introduced a semi-implicit finite-difference scheme on a staggered grid that decouples slow convective transport—treated explicitly via an unconditionally stable Eulerian–Lagrangian Method (ELM)—from the barotropic surface-elevation gradient in momentum and velocity divergence in continuity. Eliminating the implicit face velocities reduces each hydrodynamic step to a sparse, symmetric, positive-definite (SPD) five-point linear system $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$ for the free-surface elevation.
+
+This research portal presents a complete first-principles computational study of Casulli's (1990) formulation, implemented manually in `float64` precision without black-box linear algebra solvers and documented in [`docs/computational_work/scripts/implementation.ipynb`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.ipynb).
+
+::: {.research-question-box}
+[Central Research Question]{.rq-label}
+How do the algebraic and spectral properties of sparse linear systems arising from semi-implicit discretization influence the convergence and computational efficiency of iterative solvers for two-dimensional shallow water equations?
+:::
+
+## Numerical Methodology Overview
+
+Rather than treating the linear solver as an external subroutine, this investigation traces the entire mathematical and computational chain connecting continuous PDEs, discrete conservation laws, operator spectra, iterative preconditioning, and multi-cycle hydrodynamic integration:
+
+1. **Continuous Formulation and Hyperbolic Structure ([Section 1](pages/01_mathematical_model.qmd)):** Two-dimensional hydrostatic momentum and continuity equations with quadratic Chézy bottom friction ($C_z = 80\ \mathrm{m^{1/2}/s}$) and $M_2$ semidiurnal tidal forcing ($A = 0.4\ \mathrm{m}$, $T = 12\ \mathrm{h}$) on a $6000 \times 3000\ \mathrm{m^2}$ basin featuring a $5.0\ \mathrm{m}$ central channel embedded in a $0.5\ \mathrm{m}$ shallow shelf.
+2. **Staggered Discretization and Discrete Adjointness ([Section 2](pages/02_discretization.qmd)):** Placement of elevation $\eta$ at cell centers and normal velocities $(u, v)$ on staggered cell faces with arithmetic interface bathymetry ($h_v = 2.75\ \mathrm{m}$), verifying exact discrete Green's identity (`0.0` error) and telescoping global conservation ($\sim 10^{-13}$–$10^{-12}$).
+3. **Matrix-Free Pentadiagonal System ([Section 3](pages/03_linear_systems.qmd)):** Algebraic velocity elimination yielding a symmetric strictly diagonally dominant five-point stencil stored in five two-dimensional arrays (`99.39%` and `99.93%` zeros on the $40 \times 20$ and $120 \times 60$ reference grids).
+4. **Spectral Characterization ([Section 4](pages/04_spectral_analysis.qmd)):** Exact dense reference spectra (`numpy.linalg.eigvalsh`) paired with matrix-free Power, Inverse Power (with inner CG), and reorthogonalized Lanczos estimators, quantifying $\kappa_2(A)$ growth across mesh refinement ($52.72 \to 548.46$), bathymetric contrast, and gravity-wave Courant numbers $C_r \in \{2, 8, 20\}$.
+5. **Iterative Solvers and Preconditioning ([Section 5](pages/05_iterative_solvers.qmd)):** Controlled benchmarking of unpreconditioned Conjugate Gradient (`CG`), diagonal scaling (`PCG-Jacobi`), symmetric successive over-relaxation (`PCG-SSOR`), and Alternating Direction Implicit splitting (`ADI`) with a batched Thomas solver—demonstrating why minimal iteration count does not imply minimal wall-clock runtime.
+6. **Multi-Cycle Tidal Simulation and Methodological Audit ([Section 6](pages/06_hydrodinamic_simulation.qmd)):** Nonlinear integration across ten $M_2$ cycles ($120\ \mathrm{h}$), regional minimum-depth diagnostics, and an additive Stage 5.7 audit aligning temporal open-boundary splitting ($\eta_b^n$ vs. $\eta_b^{n+1}$) and departure-point Chézy evaluation with Sections 3 and 7 of Casulli (1990), complemented by `float64` JAX/XLA CPU portability experiments.
+
+![Computational pipeline of the Casulli (1990) semi-implicit 2D shallow water solver, connecting ELM convective transport, pentadiagonal operator assembly, iterative solution, and conservative velocity recovery.](docs/computational_work/figures/swe_casulli_pipeline.png)
+
+## Main Computational Contributions
+
+| Research Layer | Primary Verification / Experimental Finding | Reference Grids & Scope |
+| :--- | :--- | :--- |
+| **Discrete Operators** | Exact discrete Green's identity (`0.0` error); open-boundary conservation error $\le 3.13\times 10^{-12}$ | $40 \times 20$ ($N=800$) and $120 \times 60$ ($N=7\,200$) |
+| **Pentadiagonal Operator $A$** | Symmetry $\lVert A - A^\top \rVert_\infty = 0.0$; strict diagonal dominance margin $1.0$; $\lambda_{\min}(A) > 1.0019$ | `nnz` $= 3\,880$ ($99.39\%$ zeros) and $35\,640$ ($99.93\%$ zeros) |
+| **Spectral Conditioning** | $\kappa_2(A) = 52.716864$ (coarse) and $548.456405$ (fine); Jacobi scaling reduces $\kappa_2$ by $42.2\%$ and $45.4\%$ | Matrix-free Power, Inverse Power + CG, and Lanczos ($m \le 480$) |
+| **Solver Wall-Clock Duality** | `PCG-SSOR` requires fewest iterations ($19$ / $38$), whereas vectorized `PCG-Jacobi` is fastest in wall time ($0.001831\ \mathrm{s}$ / $0.013955\ \mathrm{s}$) | Relative residual tolerance $\le 10^{-10}$; batched Thomas speeds up ADI by $9.48\times$ |
+| **Audited 120 h Hydrodynamics** | Relative global mass error $\le 7.46\times 10^{-7}$; 10th-cycle periodicity $\max\lvert\eta(120)-\eta(108)\rvert \le 2.08\times 10^{-12}\ \mathrm{m}$ | Three 10-cycle $M_2$ setups ($\Delta t = 60\ \mathrm{s}$ and $\Delta t = 360\ \mathrm{s}$) |
+| **Complementary JAX CPU Study** | `4.90x` ($40\times 20$) and `5.44x` ($120\times 60$) per-step CPU speedups over NumPy with $10^{-12}$–$10^{-11}$ 120 h state parity | Scaled up to $480 \times 240$ ($115\,200$ cells) on CPU (`float64`) |
+
+## Visual Highlight: 3D Tidal Basin Simulation
+
+During the 10th $M_2$ cycle ($108\text{–}120\ \mathrm{h}$) on the audited $120 \times 60$ fine grid ($\Delta t = 60\ \mathrm{s}$, $\tau = 15\ \mathrm{s}$), the semidiurnal wave enters the western channel mouth and spreads laterally across the shallow shelves. Use the selector below to inspect static frames at high tide and low water, or load the full 73-frame 3D cycle animation (`9.95 MiB`) on demand:
+
+::: {.hydro-viewer-panel data-hydro-viewer="home"}
+::: {.hydro-viewer-controls}
+::: {.hydro-viewer-tabs role="group" aria-label="3D hydrodynamic visualization state"}
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Three-dimensional free-surface and velocity field at high tide on the 120x60 fine mesh" data-hydro-caption="High-tide phase on the audited 120 × 60 fine grid (10th M2 cycle): flood elevation wave propagating along the 5.0 m central channel and inundating the 0.5 m lateral shelves.">High Tide (Static PNG · 1.26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Three-dimensional free-surface and velocity field at low water on the 120x60 fine mesh" data-hydro-caption="Low-water phase on the audited 120 × 60 fine grid (t = 116.97 h, phase 8.97 h): drainage toward the channel mouth and symmetric minimum depth H_min = 0.075859 m along the eastern channel–shelf interface.">Low Water (Static PNG · 1.19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animated 3D hydrodynamic cycle over the 10th M2 period (108 to 120 hours)" data-hydro-caption="Full 73-frame animated 10th M2 tidal cycle (108–120 h, 10-minute intervals) on the 120 × 60 fine grid.">Load Full 3D Cycle Animation (GIF · 9.95 MiB)</button>
+:::
+[Open original GIF file](docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+:::
+
+![High-tide phase on the audited 120 × 60 fine grid (10th M2 cycle): flood elevation wave propagating along the 5.0 m central channel and inundating the 0.5 m lateral shelves.](docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+
+<div class="figure-caption" data-hydro-stage-caption="true">High-tide phase on the audited 120 × 60 fine grid (10th M2 cycle): flood elevation wave propagating along the 5.0 m central channel and inundating the 0.5 m lateral shelves.</div>
+:::
+
+## Navigation to Scientific Sections
+
+::: {.section-index-list}
+::: {.section-index-entry}
+### [1. Mathematical Model](pages/01_mathematical_model.qmd)
+Hydrostatic 2D shallow water equations, characteristic cone wave celerities, quadratic Chézy friction, channel–shelf bathymetry, and $M_2$ boundary conditions.
+:::
+
+::: {.section-index-entry}
+### [2. Spatial & Temporal Discretization](pages/02_discretization.qmd)
+Staggered cell/face arrangement, `[j, i]` indexing, interface depth averaging, discrete gradient/divergence operators, ELM backtracking, and conservation proofs.
+:::
+
+::: {.section-index-entry}
+### [3. Pentadiagonal Linear Systems](pages/03_linear_systems.qmd)
+Implicit velocity elimination into $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$, five-point stencil coefficients, sparsity, matrix-free evaluation, symmetry, and SPD verification.
+:::
+
+::: {.section-index-entry}
+### [4. Spectral Analysis](pages/04_spectral_analysis.qmd)
+Exact eigenvalue distributions, condition numbers, Power, Inverse Power, and Lanczos estimators, and sensitivity to Courant number, bathymetry, and mesh resolution.
+:::
+
+::: {.section-index-entry}
+### [5. Iterative Solvers](pages/05_iterative_solvers.qmd)
+CG, PCG-Jacobi, PCG-SSOR, and batched-Thomas ADI benchmarks, relaxation parameter tuning, and the distinction between iteration count and wall-clock time.
+:::
+
+::: {.section-index-entry}
+### [6. Hydrodynamic Simulation](pages/06_hydrodinamic_simulation.qmd)
+Ten-cycle ($120\ \mathrm{h}$) nonlinear tidal integration, free-surface and velocity evolution, regional minimum-depth diagnostics, and the Stage 5.7 methodological audit.
+:::
+
+::: {.section-index-entry}
+### [7. Results and Discussion](pages/07_results_discussion.qmd)
+Consolidated algebraic, spectral, solver, hydrodynamic, and complementary JAX CPU metrics, separating direct numerical measurements from interpretations and limitations.
+:::
+
+::: {.section-index-entry}
+### [8. Reproducibility & References](pages/08_reproducibility.qmd)
+Repository layout, notebook cell index, Python `float64` environment, automated test modules, execution time precautions, seminar presentation, and bibliography.
+:::
+:::

@@ -1,0 +1,103 @@
+---
+title: "2. Spatial and Temporal Discretization"
+subtitle: "Staggered Finite-Difference Grid, Conservative Operators, ELM Advection, and Discrete Green's Identity"
+---
+
+[Notebook provenance: Stage 2 (`Cells 5–51`) and Stage 5.2 (`Cells 255–261`) · `implementation.ipynb`]{.notebook-provenance}
+
+## Staggered Computational Grid
+
+Collocated finite-difference grids—where pressure/elevation $\eta$ and velocities $(u, v)$ share the same nodes—suffer from odd–even checkerboard decoupling under central differences because $( \eta_{i+1} - \eta_{i-1} ) / (2\Delta x)$ vanishes on alternating $\pm 1$ oscillations. To prevent pressure–velocity decoupling without artificial numerical dissipation, Casulli (1990) adopts an Arakawa C-type **staggered grid**:
+
+- **Cell-centered free-surface elevation ($\eta_{i,j}$):** located at control-volume centers $(x_i, y_j) = \bigl((i + \tfrac{1}{2})\Delta x,\, (j + \tfrac{1}{2})\Delta y\bigr)$ for $i = 0, \dots, N_x - 1$ and $j = 0, \dots, N_y - 1$.
+- **Vertical-face longitudinal velocity ($u_{i+1/2, j}$):** located on vertical cell interfaces $(x_{i+1/2}, y_j) = \bigl(i_{\mathrm{face}}\Delta x,\, (j + \tfrac{1}{2})\Delta y\bigr)$ for $N_x + 1$ faces along $x$.
+- **Horizontal-face transversal velocity ($v_{i, j+1/2}$):** located on horizontal cell interfaces $(x_i, y_{j+1/2}) = \bigl((i + \tfrac{1}{2})\Delta x,\, j_{\mathrm{face}}\Delta y\bigr)$ for $N_y + 1$ faces along $y$.
+
+![Staggered variable arrangement versus the checkerboard blind spot of collocated central-difference discretizations.](../docs/computational_work/figures/swe_staggered_grid.png)
+
+### Spatial Indexing Convention (`[j, i]`)
+
+In the NumPy implementation (`Cells 7–14`), two-dimensional arrays follow row-major `[j, i]` (`[y, x]`) memory layout so that row index `j` maps to transversal coordinate $y$ and column index `i` maps to longitudinal coordinate $x$:
+
+| Discrete Field | Mathematical Location | NumPy Array Shape | Coarse ($40 \times 20$) | Fine ($120 \times 60$) |
+| :--- | :--- | :---: | :---: | :---: |
+| Elevation $\eta$ / cell depth $h$ | Cell centers $(x_i, y_j)$ | `(Ny, Nx)` | `(20, 40)` | `(60, 120)` |
+| Longitudinal velocity $u$ / depth $H_u$ | Vertical faces $(x_{i+1/2}, y_j)$ | `(Ny, Nx + 1)` | `(20, 41)` | `(60, 121)` |
+| Transversal velocity $v$ / depth $H_v$ | Horizontal faces $(x_i, y_{j+1/2})$ | `(Ny + 1, Nx)` | `(21, 40)` | `(61, 120)` |
+
+![Coarse (40 × 20, Δx = 150 m) and fine (120 × 60, Δx = 50 m) mesh discretizations resolving the 300 m central channel with 2 and 6 transversal cells, respectively.](../docs/computational_work/figures/swe_mesh_discretization.png)
+
+## Bathymetric Discretization at Channel–Shelf Interfaces
+
+Cell-centered bathymetry $h_{i,j}$ equals $5.0\ \mathrm{m}$ inside the channel strip $y \in [1350, 1650]\ \mathrm{m}$ (`j = 9..10` on the coarse grid; `j = 27..32` on the fine grid) and $0.5\ \mathrm{m}$ across the lateral shelves. Because horizontal velocity faces $y_{j+1/2} = 1350\ \mathrm{m}$ and $1650\ \mathrm{m}$ lie directly on the bathymetric step, face-centered resting depths $(h_u, h_v)$ are defined by arithmetic averaging of adjacent cell centers (`Cells 14, 105`):
+
+$$
+h_{u, i+1/2, j} = \frac{h_{i,j} + h_{i+1,j}}{2}, \qquad h_{v, i, j+1/2} = \frac{h_{i,j} + h_{i,j+1}}{2}.
+$$
+
+At the channel–shelf interfaces $y = 1350\ \mathrm{m}$ and $y = 1650\ \mathrm{m}$, this yields the exact transition face depth $h_v = (5.0 + 0.5)/2 = 2.75\ \mathrm{m}$ on both grids, ensuring positive face depths and symmetric mass-flux coupling between the channel and shelves. Total wet face depths at time level $k$ are updated via $H_u^k = h_u + \overline{\eta}_x^k$ and $H_v^k = h_v + \overline{\eta}_y^k$.
+
+## Discrete Gradient and Conservative Divergence Operators
+
+On interior velocity faces, the discrete elevation gradient $G\eta = (G_x\eta, G_y\eta)$ is computed via compact second-order central differences over a single grid spacing (`Cells 18–21`):
+
+$$
+(G_x \eta)_{i+1/2, j} = \frac{\eta_{i+1, j} - \eta_{i, j}}{\Delta x}, \qquad (G_y \eta)_{i, j+1/2} = \frac{\eta_{i, j+1} - \eta_{i, j}}{\Delta y}.
+$$
+
+At each control volume $(i, j)$, the conservative discrete divergence operator $D\mathbf{q} = D_x q_x + D_y q_y$ balances face volume fluxes $\mathbf{q} = (q_x, q_y) = (H_u u, H_v v)$ across opposite cell boundaries (`Cells 22–24`):
+
+$$
+(D\mathbf{q})_{i,j} = \frac{q_{x, i+1/2, j} - q_{x, i-1/2, j}}{\Delta x} + \frac{q_{y, i, j+1/2} - q_{y, i, j-1/2}}{\Delta y}.
+$$
+
+![Staggered discrete gradient G and flux divergence D operators acting between cell centers and normal velocity faces.](../docs/computational_work/figures/swe_discrete_operators.png)
+
+## Boundary Conditions on the Staggered Grid
+
+- **Impermeable solid walls ($\Gamma_{\mathrm{closed}}$):** normal velocity faces lying on closed boundaries are masked to zero ($u_{1/2, j} = 0$ outside the channel mouth, $u_{N_x+1/2, j} = 0$ on the eastern wall, and $v_{i, 1/2} = v_{i, N_y+1/2} = 0$ on southern and northern walls). Consequently, normal mass fluxes across closed walls vanish identically.
+- **Open western tidal mouth ($\Gamma_{\mathrm{open}}$):** on the western boundary faces $x_{1/2} = 0$ inside $y \in [1350, 1650]\ \mathrm{m}$ (`2` faces on coarse, `6` faces on fine), free-surface elevation is prescribed by $\eta_b(t) = A\sin(2\pi t / T)$, while the first interior cell center lies at $x_0 = \Delta x / 2$. Across this half-cell distance $\Delta x / 2$, the normal boundary elevation gradient is (`Cells 40–43, 68`):
+
+$$
+(G_x \eta)_{1/2, j}^{k+1} = \frac{\eta_{0, j}^{k+1} - \eta_b(t^{k+1})}{\Delta x / 2} = \frac{2\bigl(\eta_{0, j}^{k+1} - \eta_b^{k+1}\bigr)}{\Delta x}.
+$$
+
+![Discrete boundary map on the basin perimeter and M2 semidiurnal tidal forcing signal prescribed at the western channel mouth.](../docs/computational_work/figures/results/swe_tidal_boundary_forcing.png)
+
+## Semi-Implicit Temporal Discretization and ELM Advection
+
+To overcome the gravity-wave CFL restriction without introducing upwind numerical diffusion, Casulli splits temporal integration into explicit Lagrangian characteristic backtracking and implicit barotropic coupling:
+
+1. **Eulerian–Lagrangian Method (ELM) with $M$ substeps (`Cells 255–261`):** Given macro time step $\Delta t$ and characteristic substep $\tau = \Delta t / M$ chosen so that advective Courant numbers remain small, trajectories are integrated backward from each arrival velocity face $(x_f, y_f)$ over $m = 1, \dots, M$ substeps using bilinearly interpolated velocity fields $(u^k, v^k)$:
+
+$$
+x^{(m)} = x^{(m-1)} - \tau\, u^k\!\bigl(x^{(m-1)}, y^{(m-1)}\bigr), \qquad y^{(m)} = y^{(m-1)} - \tau\, v^k\!\bigl(x^{(m-1)}, y^{(m-1)}\bigr),
+$$
+
+clamped smoothly to the physical domain $\Omega$. Evaluating $F_u^k = u^k(x_d, y_d)$ and $F_v^k = v^k(x_d, y_d)$ via bilinear interpolation (`bilinear_interpolate_regular_grid`, exact on affine fields to machine precision $8.882\times 10^{-16}$) guarantees unconditional $L_\infty$ stability ($\min u^k \le F_u^k \le \max u^k$).
+
+2. **Implicit pressure–continuity coupling:** Free-surface gradients in the momentum update and horizontal volume flux divergence in the continuity update are evaluated implicitly at $t^{k+1}$, whereas wet face depths $(H_u^k, H_v^k)$ and bottom-friction coefficients $(\gamma_u^k, \gamma_v^k)$ are evaluated explicitly at $t^k$ so that the resulting algebraic system remains strictly linear at each step.
+
+![Comparison between Eulerian–Lagrangian characteristic backtracking with bilinear interpolation and dissipative first-order Eulerian upwind schemes.](../docs/computational_work/figures/swe_elm_vs_upwind.png)
+
+## Verification of Discrete Conservation and Adjointness
+
+Before assembling the linear system, `implementation.ipynb` (`Cells 21–50`) and the test modules under `docs/computational_work/scripts/tests/` verify the exact algebraic compatibility of $G$ and $D$:
+
+- **Discrete Green's identity (negative adjointness):** under homogeneous impermeable boundaries ($\mathbf{q}\cdot\mathbf{n} = 0$ on $\partial\Omega$), discrete integration by parts requires:
+
+$$
+\langle \eta, D\mathbf{q} \rangle_{\Omega} + \langle G\eta, \mathbf{q} \rangle_{F} = 0,
+\qquad
+\text{where}\quad \langle \eta, D\mathbf{q} \rangle_{\Omega} = \sum_{i,j} \eta_{i,j}(D\mathbf{q})_{i,j}\Delta x\Delta y.
+$$
+
+- **Telescoping global volume conservation:** summing $(D\mathbf{q})_{i,j}\Delta x\Delta y$ over all cells cancels every interior face flux pair identically, leaving only net open-boundary inflow across $\Gamma_{\mathrm{open}}$.
+
+| Discrete Verification Test (`Cells 21, 24, 50`) | Coarse Grid ($40 \times 20$) | Fine Grid ($120 \times 60$) | Status |
+| :--- | :---: | :---: | :---: |
+| Linear field gradient max error ($\lVert G_x \eta - \partial_x \eta \rVert_\infty$) | $1.17\times 10^{-17}$ | $3.56\times 10^{-17}$ | Verified |
+| Linear flux divergence max error ($\lVert D\mathbf{q} - \nabla\cdot\mathbf{q} \rVert_\infty$) | $0.00\times 10^{0}$ | $0.00\times 10^{0}$ | Verified |
+| Discrete Green's identity $\lvert \langle \eta, D\mathbf{q}\rangle + \langle G\eta, \mathbf{q}\rangle \rvert$ (closed walls) | $0.0$ | $0.0$ | Verified |
+| Global flux conservation error with open western mouth | $3.126\times 10^{-12}$ | $5.684\times 10^{-13}$ | Verified |
+| $M_2$ harmonic phase assignment ($t = 0, 3, 6, 9, 12\ \mathrm{h}$) | Exact ($\pm 0.4000\ \mathrm{m}$) | Exact ($\pm 0.4000\ \mathrm{m}$) | Verified |
