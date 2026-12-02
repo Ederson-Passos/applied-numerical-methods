@@ -50,6 +50,8 @@ A divergência leva os fluxos definidos nas faces aos centros:
 \end{equation}
 Esses operadores foram verificados com funções lineares e fluxos de divergência constante. A soma discreta da divergência foi comparada ao fluxo líquido nas fronteiras, verificando o cancelamento dos fluxos internos por pares. A formulação de diferenças finitas e a análise de consistência dessas aproximações inserem-se no quadro de análise numérica de problemas diferenciais \citep{atkinson2009}; o cálculo diferencial subjacente às expressões é o contexto matemático apresentado por Courant \citep{courant1963}.
 
+\noindent\textit{Desenvolvimento complementar:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html}{discretização espacial e temporal}.
+
 A fronteira oeste é aberta apenas nas linhas do canal e recebe a elevação dada por \eqref{eq:tide}. Nas paredes norte, sul e leste, e nos trechos oeste fora do canal, a velocidade normal é nula. A Figura~\ref{fig:forcing-main} registra o forçamento temporal M$_2$ e a Figura~\ref{fig:bc-main} apresenta as máscaras de fronteira.
 
 \begin{figure}[htbp]
@@ -110,6 +112,8 @@ Os coeficientes externos são proporcionais aos $K_u$ e $K_v$ nas faces correspo
 
 A representação \emph{matrix-free} armazena apenas os cinco campos de coeficientes e calcula $Ax$ diretamente. Isso evita a montagem de uma matriz densa e é apropriado para métodos iterativos que necessitam reiteradamente de produtos operador-vetor. Essa forma de implementação é compatível com a abordagem de métodos para sistemas lineares esparsos discutida por Saad \citep{saad2003}.
 
+\noindent\textit{Desenvolvimento complementar:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/03_linear_systems.html}{construção e verificação dos sistemas lineares}.
+
 \subsection{Propriedades algébricas e análise espectral}
 
 Com $K_u^k>0$ e $K_v^k>0$, a expressão \eqref{eq:A-system} permite escrever, para $x\neq0$,
@@ -128,6 +132,8 @@ Para matrizes SPD, o número de condição espectral é
 \end{equation}
 A análise foi realizada por diagonalização simétrica das matrizes de referência e por métodos iterativos de potência, potência inversa e Lanczos, este último utilizando somente aplicações \emph{matrix-free}. O emprego de métodos de Krylov para sistemas esparsos e a interpretação de aproximações espectrais seguem a estrutura de referência de Saad \citep{saad2003}.
 
+\noindent\textit{Desenvolvimento complementar:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html}{análise espectral}.
+
 \subsection{Solucionadores e precondicionadores}
 
 O Gradiente Conjugado resolve $Ax=b$ quando $A$ é SPD. A comparação foi realizada com o mesmo sistema, solução manufaturada, tolerância relativa $10^{-10}$, um aquecimento e cinco repetições. O PCG-Jacobi usa $M_J=\operatorname{diag}(A)$ e aplica $M_J^{-1}r=r/a_P$ elemento a elemento. O PCG-SSOR usa a decomposição $A=D+L+U$, com $U=L^\top$, e
@@ -136,6 +142,8 @@ M_{\mathrm{SSOR}}=\frac{1}{\omega(2-\omega)}(D+\omega L)D^{-1}(D+\omega U),\qqua
 \label{eq:ssor}
 \end{equation}
 A teoria e a prática de precondicionamento de sistemas lineares de grande porte são discutidas por Benzi; sua revisão fornece o enquadramento para comparar a redução de iterações com o custo operacional do precondicionador \citep{benzi2002}. O método de CG para discretizações semi-implícitas conservativas de SWE em malhas estruturadas refinadas é relacionado ao estudo de Bonaventura e Rosatti \citep{bonaventura2002}; o algoritmo cascadic desse trabalho, porém, não foi implementado neste notebook.
+
+\noindent\textit{Desenvolvimento complementar:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/05_iterative_solvers.html}{solucionadores iterativos e precondicionamento}.
 
 Como alternativa, foi construído um esquema ADI a partir da decomposição direcional $A=A_x+A_y$. Cada meio-passo gera sistemas tridiagonais independentes, resolvidos pelo algoritmo de Thomas, cuja complexidade por linha é linear no número de incógnitas. O parâmetro $p$ foi variado experimentalmente. O uso de estratégias de precondicionamento em sistemas hiperbólicos também aparece em abordagens mais recentes, como a solução paralela no tempo com precondicionamento em variáveis características; essa estratégia não faz parte do presente código \citep{krzysik2025}.
 
@@ -147,6 +155,8 @@ O passo temporal segue a sequência: atualizar as profundidades nas faces; calcu
 \label{eq:chezy}
 \end{equation}
 com interpolação da componente transversal da velocidade para a face apropriada. O tratamento de termos convectivos com características para trás é coerente com a motivação Euleriano--Lagrangiana dos trabalhos citados acima \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}.
+
+\noindent\textit{Desenvolvimento complementar:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{simulação hidrodinâmica e auditoria metodológica}.
 
 \subsection{Protocolo de verificação}
 
