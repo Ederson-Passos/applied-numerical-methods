@@ -1,0 +1,132 @@
+---
+title: "1. Mathematical Model"
+subtitle: "Governing 2D Shallow Water Equations, Characteristic Structure, and Channel–Shelf Benchmark"
+---
+
+[Notebook provenance: Stage 0 (`Cell 1`) and Stage 1 (`Cells 3–11`) · `implementation.en.ipynb`]{.notebook-provenance}
+
+## Hydrostatic Approximation and Governing Equations
+
+Two-dimensional Shallow Water Equations (2D SWE) govern free-surface flows of an incompressible fluid whenever the characteristic horizontal wavelength $L$ far exceeds the vertical water column depth $H$ ($H / L \ll 1$). Under this shallow-water regime, vertical accelerations are negligible relative to gravity, the pressure distribution reduces to hydrostatic balance, and horizontal velocity components can be represented by their depth-averaged values $u(x, y, t)$ and $v(x, y, t)$.
+
+Following **Casulli (1990)** and Stages 0–1 of [`implementation.en.ipynb`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb)—where the free-surface elevation above the undisturbed reference plane is denoted interchangeably by $z(x, y, t)$ (continuous derivation) and $\eta(x, y, t)$ (discrete formulation)—the governing non-conservative momentum equations and conservative mass-continuity equation on $(x, y) \in \Omega$, $t \ge 0$, are:
+
+$$
+\begin{aligned}
+\frac{\partial u}{\partial t} + u \frac{\partial u}{\partial x} + v \frac{\partial u}{\partial y} &= -g \frac{\partial \eta}{\partial x} - \gamma u + \tau_x, \\[6pt]
+\frac{\partial v}{\partial t} + u \frac{\partial v}{\partial x} + v \frac{\partial v}{\partial y} &= -g \frac{\partial \eta}{\partial y} - \gamma v + \tau_y, \\[6pt]
+\frac{\partial \eta}{\partial t} + \frac{\partial (Hu)}{\partial x} + \frac{\partial (Hv)}{\partial y} &= 0.
+\end{aligned}
+$$
+
+![Physical domain, geometric scales, bathymetry h(x, y), free-surface elevation η(x, y, t), and total water column depth H = h + η.](../../docs/computational_work/figures/swe_physical_domain.png)
+
+### State Variables and Physical Terms
+
+- **Horizontal velocity components:** $u(x, y, t)$ (longitudinal, along $x$) and $v(x, y, t)$ (transversal, along $y$), measured in $\mathrm{m/s}$.
+- **Free-surface elevation:** $\eta(x, y, t)$ (or $z(x, y, t)$), vertical displacement relative to the still-water level $z = 0$, measured in $\mathrm{m}$.
+- **Bathymetry and total water depth:** $h(x, y) > 0$ denotes the static bed depth below the reference plane ($\mathrm{m}$), yielding the instantaneous total water column thickness:
+
+$$
+H(x, y, t) = h(x, y) + \eta(x, y, t) > 0.
+$$
+
+- **Momentum balance:** the left-hand side combines local Eulerian acceleration $(\partial_t u, \partial_t v)$ with nonlinear convective transport $(u\partial_x + v\partial_y)(u, v)$, balanced on the right-hand side by barotropic hydrostatic pressure gradients $(-g\partial_x \eta, -g\partial_y \eta)$, bottom dissipation $(-\gamma u, -\gamma v)$, and surface wind stresses $(\tau_x, \tau_y)$. In the Casulli (1990) benchmark reproduced here, surface wind forcing is set identically to zero ($\tau_x = \tau_y = 0$) and gravitational acceleration is $g = 9.81\ \mathrm{m/s^2}$.
+- **Mass conservation:** the continuity equation relates the temporal rate of change $\partial_t \eta$ to the horizontal divergence $\nabla \cdot (H\mathbf{u})$ of the depth-integrated volume flux $\mathbf{q} = (Hu, Hv)$.
+
+![Physical interpretation of longitudinal momentum terms (advection, free-surface barotropic gradient, and Chézy bottom resistance).](../../docs/computational_work/figures/swe_momentum_x_meaning.png)
+
+![Physical interpretation of depth-integrated volume flux divergence and free-surface elevation change in the continuity equation.](../../docs/computational_work/figures/swe_continuity_meaning.png)
+
+## Chézy Bottom Friction Law
+
+Bottom shear resistance is modeled through a nonnegative quadratic friction coefficient $\gamma(x, y, t) \ge 0$ parameterized by the Chézy roughness law:
+
+$$
+\gamma = \frac{g \sqrt{u^2 + v^2}}{C_z^2 H},
+$$
+
+where $C_z = 80\ \mathrm{m^{1/2}/s}$ is the constant Chézy coefficient specified in Casulli (1990, Section 7). Because $H$ appears in the denominator, bottom dissipation intensifies strongly over shallow shelf regions ($h = 0.5\ \mathrm{m}$) and during low-water phases, while remaining comparatively mild inside the deep channel ($h = 5.0\ \mathrm{m}$). Treating $-\gamma u$ and $-\gamma v$ semi-implicitly in momentum guarantees unconditional positivity of the friction-damping factor $(1 + \gamma \Delta t)^{-1} \in (0, 1]$.
+
+## Hyperbolic Structure and Characteristic Cone
+
+Writing the state vector as $W = [\eta, u, v]^\top$ (with $\partial_x h, \partial_y h$ absorbed into the source vector $D(W)$), the 2D SWE take the first-order quasilinear hyperbolic form:
+
+$$
+\frac{\partial W}{\partial t} + A(W)\frac{\partial W}{\partial x} + B(W)\frac{\partial W}{\partial y} = D(W),
+\qquad
+A(W) = \begin{bmatrix} u & H & 0 \\ g & u & 0 \\ 0 & 0 & u \end{bmatrix},
+\qquad
+B(W) = \begin{bmatrix} v & 0 & H \\ 0 & v & 0 \\ g & 0 & v \end{bmatrix}.
+$$
+
+Along a characteristic wave-front surface $\phi(t, x, y) = \text{const}$ with normal $(q, r, s) = (\partial_t \phi, \partial_x \phi, \partial_y \phi)$, nontrivial wave propagation requires $\det(qI + rA + sB) = 0$. Factoring this determinant yields two distinct physical propagation mechanisms:
+
+$$
+(q + ur + vs)\Bigl[(q + ur + vs)^2 - gH(r^2 + s^2)\Bigr] = 0.
+$$
+
+1. **Advective root ($q + ur + vs = 0$):** material transport of momentum at the fluid particle velocity $\mathbf{u} = (u, v)$.
+2. **Surface gravity-wave cone ($(q + ur + vs)^2 = gH(r^2 + s^2)$):** barotropic surface waves radiating radially relative to the flow at celerity $c = \sqrt{gH}$.
+
+In explicit time integration, numerical stability is constrained by the gravity-wave Courant number:
+
+$$
+C_r = \sqrt{gH}\,\Delta t \sqrt{\frac{1}{\Delta x^2} + \frac{1}{\Delta y^2}}.
+$$
+
+In the $5.0\ \mathrm{m}$ channel ($c = \sqrt{9.81 \times 5.0} \approx 7.004\ \mathrm{m/s}$), explicit schemes require $C_r \le 1$, whereas Casulli's semi-implicit splitting treats the terms generating $\sqrt{gH}$ implicitly—retaining stability at $C_r \gg 1$—while tracking slow advection via ELM.
+
+![Space-time characteristic cone of the 2D shallow water system separating slow fluid advection from fast surface gravity-wave propagation.](../../docs/computational_work/figures/swe_characteristic_cone.png)
+
+## Physical Domain, Bathymetry, and Boundary Conditions
+
+To test numerical stability, mass conservation, and solver conditioning across sharp depth transitions, the notebook reproduces the idealized tidal basin of Casulli (1990, Section 7):
+
+- **Horizontal domain:** rectangular basin $\Omega = [0, L_x] \times [0, L_y] = [0, 6000] \times [0, 3000]\ \mathrm{m^2}$ ($6\ \mathrm{km} \times 3\ \mathrm{km}$).
+- **Central channel:** longitudinal strip $\Omega_{\mathrm{canal}} = [0, 6000] \times [1350, 1650]\ \mathrm{m^2}$ of width $300\ \mathrm{m}$ centered around $y = 1500\ \mathrm{m}$.
+- **Piecewise-constant bathymetry ($10:1$ depth ratio):**
+
+$$
+h(x, y) =
+\begin{cases}
+5.0\ \mathrm{m}, & (x, y) \in \Omega_{\mathrm{canal}}, \\[4pt]
+0.5\ \mathrm{m}, & (x, y) \in \Omega \setminus \Omega_{\mathrm{canal}}.
+\end{cases}
+$$
+
+![Fine-mesh bathymetric relief (120 × 60 cells, Δx = Δy = 50 m) and transversal cross-section showing the 5.0 m central channel flanked by 0.5 m shallow shelves.](../../docs/computational_work/figures/swe_bathymetry_fine.png)
+
+### Initial and Boundary Conditions
+
+- **Initial condition ($t = 0$):** undisturbed fluid at rest over the entire basin:
+
+$$
+u(x, y, 0) = 0, \qquad v(x, y, 0) = 0, \qquad \eta(x, y, 0) = 0, \qquad \forall (x, y) \in \Omega.
+$$
+
+- **Open western channel mouth ($\Gamma_{\mathrm{open}} = \{0\} \times [1350, 1650]\ \mathrm{m}$):** prescribed harmonic $M_2$ semidiurnal tidal elevation with amplitude $A = 0.4\ \mathrm{m}$ and period $T = 12\ \mathrm{h} = 43\,200\ \mathrm{s}$:
+
+$$
+\eta_b(t) = A \sin\!\left(\frac{2\pi t}{T}\right), \qquad y \in [1350, 1650]\ \mathrm{m}, \quad t \ge 0.
+$$
+
+- **Closed solid walls ($\Gamma_{\mathrm{closed}} = \partial\Omega \setminus \Gamma_{\mathrm{open}}$):** zero normal velocity ($\mathbf{u} \cdot \mathbf{n} = 0$) along the northern ($y = 3000\ \mathrm{m}$), southern ($y = 0\ \mathrm{m}$), eastern ($x = 6000\ \mathrm{m}$), and non-channel western ($x = 0$, $y \notin [1350, 1650]\ \mathrm{m}$) boundaries. Because horizontal viscosity is absent, tangential slip along solid walls remains unconstrained.
+
+![Boundary condition configuration around the rectangular basin: open tidal Dirichlet mouth along the western channel entrance and impermeable solid walls elsewhere.](../../docs/computational_work/figures/swe_boundary_conditions.png)
+
+## Reference Parameters and Computational Grids
+
+All parameters implemented in `implementation.en.ipynb` (`Cells 3, 9, 14`) are summarized below:
+
+| Parameter / Discretization Attribute | Symbol | Documented Value |
+| :--- | :---: | :--- |
+| Basin length and width | $L_x, L_y$ | $6000\ \mathrm{m}, 3000\ \mathrm{m}$ |
+| Central channel transversal bounds | $[y_{\min}, y_{\max}]$ | $[1350\ \mathrm{m}, 1650\ \mathrm{m}]$ ($300\ \mathrm{m}$ width) |
+| Bathymetry (channel / shallow shelf / interface face) | $h_{\mathrm{ch}}, h_{\mathrm{sh}}, h_v$ | $5.0\ \mathrm{m}, 0.5\ \mathrm{m}, 2.75\ \mathrm{m}$ |
+| Gravitational acceleration | $g$ | $9.81\ \mathrm{m/s^2}$ |
+| Chézy friction coefficient | $C_z$ | $80\ \mathrm{m^{1/2}/s}$ |
+| $M_2$ tidal amplitude and period | $A, T$ | $0.4\ \mathrm{m}, 12\ \mathrm{h}\ (43\,200\ \mathrm{s})$ |
+| Surface wind stresses | $\tau_x, \tau_y$ | $0, 0$ |
+| **Coarse reference mesh** | $N_x \times N_y$ | $40 \times 20$ ($N = 800$ cells, $\Delta x = \Delta y = 150\ \mathrm{m}$, $2$ channel rows) |
+| **Fine reference mesh** | $N_x \times N_y$ | $120 \times 60$ ($N = 7\,200$ cells, $\Delta x = \Delta y = 50\ \mathrm{m}$, $6$ channel rows) |

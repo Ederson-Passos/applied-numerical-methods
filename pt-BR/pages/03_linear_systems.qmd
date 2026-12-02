@@ -1,0 +1,30 @@
+---
+title: "3. Sistemas Lineares Pentadiagonais"
+subtitle: "Eliminação Algébrica de Velocidades, Estêncil de Cinco Pontos e Verificação SDP"
+---
+
+[Proveniência no notebook: Etapa 3 (`Células 52–115`) e Etapa 4.1 (`Células 119–124`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Eliminação das Velocidades Implícitas e Estêncil de Cinco Pontos
+
+Com $\alpha_u^k = (1+\gamma_u^k\Delta t)^{-1}$ e condutâncias $K_u^k = H_u^k\alpha_u^k \ge 0$, a substituição de $(u^{k+1}, v^{k+1})$ na continuidade gera o sistema linear escalar $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$:
+
+$$
+\eta^{k+1} - g\Delta t^2\Bigl[D_x(K_u^k G_x \eta^{k+1}) + D_y(K_v^k G_y \eta^{k+1})\Bigr] = b^k,
+$$
+
+aplicado de forma *matrix-free* (`apply_operator`) por meio de cinco arranjos $(N_y, N_x)$: $(A\eta)_{i,j} = a_P\eta_{i,j} + a_E\eta_{i+1,j} + a_W\eta_{i-1,j} + a_N\eta_{i,j+1} + a_S\eta_{i,j-1}$, com reforço diagonal $d_W = 2c_x K_{u,1/2,j}^k$ nas células da boca oeste aberta.
+
+::: {layout-ncol=2}
+![Estrutura pentadiagonal na malha grossa 40 × 20 (800 × 800, 99,39% de zeros).](../../docs/computational_work/figures/results/matrices/swe_pentadiagonal_matrix_coarse.png)
+
+![Estrutura pentadiagonal na malha fina 120 × 60 (7200 × 7200, 99,93% de zeros).](../../docs/computational_work/figures/results/matrices/swe_pentadiagonal_matrix_fine.png)
+:::
+
+## Simetria, Positividade Definida e Verificações da Etapa 3
+
+- **Simetria e dominância diagonal estrita:** $\lVert A - A^\top \rVert_\infty = 0{,}0$ e margem diagonal mínima igual a $1{,}0$ ($\lambda_i(A) \ge 1$).
+- **Recuperação por `CG` manufaturado (`Célula 93`, `tol = 1e-10`):** $75$ iterações na malha grossa (resíduo relativo $6{,}888\times 10^{-11}$) e $229$ iterações na malha fina ($9{,}061\times 10^{-11}$).
+- **Conservação acoplada no primeiro passo (`Células 112–114`):** erro relativo de massa $5{,}595\times 10^{-12}$ (grossa) e $1{,}734\times 10^{-11}$ (fina).
+
+![Concentração de velocidade nas quinas da plataforma rasa adjacente ao canal no primeiro passo temporal.](../../docs/computational_work/figures/results/swe_shallow_shelf_velocity_concentration.png)

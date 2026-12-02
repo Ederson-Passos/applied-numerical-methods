@@ -1,0 +1,128 @@
+---
+title: "5. Iterative Solvers and Preconditioning"
+subtitle: "Krylov Subspace Methods, Preconditioners, Batched-Thomas ADI, and Wall-Clock vs. Iteration Complexity"
+---
+
+[Notebook provenance: Stage 4.6–4.9 (`Cells 191–251`) · `implementation.en.ipynb`]{.notebook-provenance}
+
+## Candidate Solver Families
+
+Solving the symmetric positive-definite pentadiagonal system $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$ at every hydrodynamic time step dominates computational cost. Stage 4.6–4.9 implements and compares four solver architectures from scratch in `float64` NumPy under identical stopping criteria ($\lVert \mathbf{r}_m \rVert_2 / \lVert \mathbf{b} \rVert_2 \le 10^{-10}$):
+
+1. **Unpreconditioned Conjugate Gradient (`CG`):** minimizes the $A$-energy error norm $\lVert \mathbf{e}_m \rVert_A = \sqrt{\mathbf{e}_m^\top A \mathbf{e}_m}$ over the Krylov subspace $\mathcal{K}_m(A, \mathbf{r}_0)$ using a single matrix-free stencil evaluation per iteration (`apply_operator`) and two global inner products.
+2. **Jacobi-Preconditioned Conjugate Gradient (`PCG-Jacobi`):** applies diagonal scaling $M_J = \mathrm{diag}(A) = a_P$, solving $M_J \mathbf{z}_m = \mathbf{r}_m$ via a single vectorized elementwise division `z = r / aP`. Rescaling equalizes the $10:1$ diagonal stiffness jump between channel cells ($h = 5.0\ \mathrm{m}$) and shelf cells ($h = 0.5\ \mathrm{m}$), compressing the condition number $\kappa_2(D^{-1/2}AD^{-1/2})$ from $52.716864 \to 30.456607$ ($-42.2\%$) on coarse and $548.456405 \to 299.470548$ ($-45.4\%$) on fine (`Cell 201`).
+3. **SSOR-Preconditioned Conjugate Gradient (`PCG-SSOR`):** decomposes $A = D + L + L^\top$ and applies the symmetric triangular preconditioner
+
+$$
+M_{\mathrm{SSOR}}(\omega) = \frac{1}{\omega(2 - \omega)}(D + \omega L) D^{-1} (D + \omega L^\top), \qquad \omega \in (0, 2),
+$$
+
+solved at each iteration via a forward lexicographical sweep over `(j, i)` followed by a backward sweep (`Cell 206`, symmetry error $1.030\times 10^{-15}$).
+4. **Alternating Direction Implicit Splitting (`ADI`) with Batched Thomas (`TDMA`):** splits $A = I + H_x + H_y$ into directional one-dimensional operators (`swe_adi_vs_pentadiagonal.png`) and iterates Peaceman–Rachford half-steps with shift parameter $p > 0$:
+
+$$
+\bigl(pI + \tfrac{1}{2}I + H_x\bigr)\boldsymbol{\eta}^{(m+1/2)} = \bigl(pI - \tfrac{1}{2}I - H_y\bigr)\boldsymbol{\eta}^{(m)} + \boldsymbol{b}, \qquad
+\bigl(pI + \tfrac{1}{2}I + H_y\bigr)\boldsymbol{\eta}^{(m+1)} = \bigl(pI - \tfrac{1}{2}I - H_x\bigr)\boldsymbol{\eta}^{(m+1/2)} + \boldsymbol{b}.
+$$
+
+::: {layout-ncol=2}
+![Algorithmic structure of the matrix-free Conjugate Gradient iteration.](../../docs/computational_work/figures/swe_conjugate_gradient_flow.png)
+
+![Structural contrast between global 2D pentadiagonal Krylov coupling and 1D tridiagonal ADI directional sweeps.](../../docs/computational_work/figures/swe_adi_vs_pentadiagonal.png)
+:::
+
+## Parameter Tuning and Batched Tridiagonal Vectorization
+
+### SSOR Relaxation Parameter $\omega$ (`Cells 216, 220`)
+Sweeping $\omega \in \{0.5, 0.8, 1.0, 1.2, 1.5\}$ and refining over $\omega \in [1.4, 1.8]$ shows dramatic iteration compression relative to `CG` ($229 \to 35$ iterations at $\omega = 1.7$ on the fine grid). However, because each cell $(i, j)$ depends sequentially on $(i-1, j)$ and $(i, j-1)$ during forward/backward sweeps, Python loops prevent SIMD vectorization across grid nodes.
+
+::: {layout-ncol=2}
+![Residual convergence histories comparing unpreconditioned CG, PCG-Jacobi, and PCG-SSOR.](../../docs/computational_work/figures/results/swe_cg_jacobi_ssor_convergence.png)
+
+![Sensitivity of PCG-SSOR iteration count and execution time to over-relaxation parameter ω.](../../docs/computational_work/figures/results/swe_ssor_omega_sensitivity.png)
+:::
+
+### Batched Thomas Algorithm and ADI Shift Parameter $p$ (`Cells 224–243`)
+Within each ADI half-step, all $N_y$ horizontal rows (in the $x$-sweep) and all $N_x$ vertical columns (in the $y$-sweep) form independent tridiagonal systems. Replacing row-by-row Python loops over the Thomas algorithm (`TDMA`) with a **2D batched Thomas solver** that eliminates across all rows or columns simultaneously (`Cell 237`, evaluated at $p = 1.0$) yields zero numerical discrepancy (`0.000e+00`) while accelerating ADI execution substantially:
+
+| Grid ($p = 1.0$) | ADI Iterations | Row-Loop ADI Time | Batched-Thomas ADI Time | Vectorization Speedup |
+| :--- | :---: | :---: | :---: | :---: |
+| **Coarse ($40 \times 20$)** | $129$ | $0.5085\ \mathrm{s}$ | $0.1043\ \mathrm{s}$ | **`4.88x`** |
+| **Fine ($120 \times 60$)** | $1\,478$ | $32.8247\ \mathrm{s}$ | $3.4634\ \mathrm{s}$ | **`9.48x`** |
+
+Subsequent shift-parameter sweeps (`Cells 242–243`) identify near-optimal shift parameters $p = 3.5$ on the coarse grid ($37$ iterations) and $p = 14.0$ on the fine grid ($111$ iterations). Note that here ADI is used as an *iterative solver* converged to $10^{-10}$ for the exact 2D operator $A\boldsymbol{\eta} = \boldsymbol{b}$, rather than as a single-pass approximate factorized time step (which in Casulli 1990 introduces splitting error at large $\Delta t$).
+
+## Final Controlled Solver Benchmark
+
+All four solvers were benchmarked on the identical manufactured linear system (`seed = 42`, tolerance `1e-10`, 1 warm-up + 5 timed repetitions; SSOR $\omega = 1.2$ coarse / $\omega = 1.5$ fine; ADI $p = 3.5$ coarse / $p = 14.0$ fine). The saved benchmark output (`Cell 246`, `df_benchmark_final`) is reported below:
+
+| Solver Architecture | Coarse Iter. ($N = 800$) | Coarse Median Time ($\pm$ SD) | Coarse Rel. Residual | Fine Iter. ($N = 7\,200$) | Fine Median Time ($\pm$ SD) | Fine Rel. Residual |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CG** (unpreconditioned) | $75$ | $0.002910\ \mathrm{s}$ ($\pm 0.000921$) | $6.891\times 10^{-11}$ | $229$ | $0.019725\ \mathrm{s}$ ($\pm 0.002120$) | $9.055\times 10^{-11}$ |
+| **PCG-Jacobi** ($M = \mathrm{diag}(A)$) | $56$ | **$0.001831\ \mathrm{s}$** ($\pm 0.000263$) | $9.472\times 10^{-11}$ | $155$ | **$0.013955\ \mathrm{s}$** ($\pm 0.000597$) | $8.675\times 10^{-11}$ |
+| **PCG-SSOR** ($\omega = 1.2$ / $1.5$) | **$19$** | $0.032559\ \mathrm{s}$ ($\pm 0.001091$) | $6.136\times 10^{-11}$ | **$38$** | $0.521316\ \mathrm{s}$ ($\pm 0.060315$) | $6.049\times 10^{-11}$ |
+| **ADI** (batched Thomas, $p = 3.5$ / $14.0$) | $37$ | $0.028108\ \mathrm{s}$ ($\pm 0.000422$) | $5.599\times 10^{-11}$ | $111$ | $0.248062\ \mathrm{s}$ ($\pm 0.016587$) | $9.654\times 10^{-11}$ |
+
+::: {.callout-note}
+## Provenance Note on Benchmark Timings
+Prose commentary in `Cells 251` and `335` of `implementation.en.ipynb` quotes median timings from an earlier execution pass (`CG`: `0.004069` / `0.015576 s`, `PCG-Jacobi`: `0.002121` / `0.011851 s`, `PCG-SSOR`: `0.029380` / `0.506606 s`, `ADI`: `0.024757` / `0.230001 s`), whereas `Cell 246` and the Stage 4.9 figures store the final benchmark pass tabulated above. Iteration counts (`75, 56, 19, 37` and `229, 155, 38, 111`), relative residuals ($\le 10^{-10}$), and relative solver rankings are identical across both passes.
+:::
+
+## Iteration Count vs. Wall-Clock Execution Time
+
+A central experimental conclusion of Stage 4 is the **duality between algebraic iteration complexity and computational wall-clock time**:
+
+$$
+T_{\mathrm{total}} \approx N_{\mathrm{iter}} \times T_{\mathrm{iter}}.
+$$
+
+- **Algebraic perspective ($N_{\mathrm{iter}}$):** `PCG-SSOR` is the strongest preconditioner algebraically, cutting fine-grid iterations by **$83.4\%$** relative to `CG` ($229 \to 38$) and **$75.5\%$** relative to `PCG-Jacobi` ($155 \to 38$).
+- **Wall-clock perspective ($T_{\mathrm{total}}$):** In a high-level array runtime (NumPy on CPU), `PCG-Jacobi` executes its preconditioner in $\sim 90\ \mu\mathrm{s}$ per iteration via contiguous C-level SIMD vectorization, whereas `PCG-SSOR`'s sequential triangular recurrences cost $\sim 13.7\ \mathrm{ms}$ per iteration—making `PCG-SSOR` **$37.4\times$ slower** in total wall-clock time on the fine grid despite requiring four times fewer iterations.
+- **Practical selection for Stage 5:** `PCG-Jacobi` reduces iterations by $32.3\%$ on the fine grid ($229 \to 155$) with virtually zero preconditioner overhead, achieving the fastest median wall-clock time on both reference meshes ($0.001831\ \mathrm{s}$ and $0.013955\ \mathrm{s}$) and serving as the production solver for all 10-cycle hydrodynamic integrations.
+
+![Final solver benchmark across coarse and fine meshes contrasting total iteration count against median wall-clock execution time.](../../docs/computational_work/figures/results/swe_final_solvers_benchmark_bars.png)
+
+::: {layout-ncol=2}
+![Convergence duality on the 120 × 60 fine grid: relative residual vs. iteration index (left) and vs. accumulated wall-clock time (right).](../../docs/computational_work/figures/results/swe_final_solvers_convergence_duality.png)
+
+![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../../docs/computational_work/figures/results/swe_final_solvers_isotime_tradeoff.png)
+:::
+
+## Interactive Solver Benchmark Explorer
+
+Use the grid selector below to compare `CG`, `PCG-Jacobi`, `PCG-SSOR`, and `ADI` from [`assets/data/results.json`](../../assets/data/results.json) (`solvers_final_benchmark`). Iteration counts and wall-clock execution times are plotted on separate axes to highlight that **fewer iterations do not imply faster execution** when per-iteration sequential overhead dominates.
+
+::: {.swe-viz-card}
+::: {.swe-viz-controls}
+<label for="swe-solver-grid-select">Reference grid:</label>
+<select id="swe-solver-grid-select" class="swe-select" aria-label="Select reference grid for solver comparison">
+  <option value="Fine (120x60)" selected>Fine grid (120 × 60, N = 7,200)</option>
+  <option value="Coarse (40x20)">Coarse grid (40 × 20, N = 800)</option>
+</select>
+:::
+
+### Iteration Count Comparison
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive iteration count chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-iterations"}
+:::
+
+### Median Wall-Clock Execution Time (s)
+Hover over each bar to inspect the measured standard deviation across the 5 timed repetitions.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive wall-clock time chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-wallclock"}
+:::
+
+### Final Relative Residuals vs. Stopping Tolerance ($\mathrm{tol} = 10^{-10}$)
+All four solvers satisfy the stopping criterion $\lVert \mathbf{r}_m \rVert_2 / \lVert \mathbf{b} \rVert_2 \le 10^{-10}$ on both meshes.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive residual chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-residuals"}
+:::
+:::

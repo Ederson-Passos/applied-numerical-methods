@@ -1,0 +1,150 @@
+project:
+  type: website
+  output-dir: ../_site/en
+  render:
+    - index.qmd
+    - pages/01_mathematical_model.qmd
+    - pages/02_discretization.qmd
+    - pages/03_linear_systems.qmd
+    - pages/04_spectral_analysis.qmd
+    - pages/05_iterative_solvers.qmd
+    - pages/06_hydrodinamic_simulation.qmd
+    - pages/07_results_discussion.qmd
+    - pages/08_reproducibility.qmd
+  resources:
+    - ../assets/js/interactions.js
+    - ../assets/js/data-visualizations.js
+    - ../assets/data/results.json
+    - ../docs/computational_work/apresentacao_casulli_1990.html
+    - ../docs/manuscript/en/main.pdf
+    - ../docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf
+    - ../docs/computational_work/figures/pictures/*.jpg
+    - ../docs/computational_work/figures/*.png
+    - ../docs/computational_work/figures/results/*.png
+    - ../docs/computational_work/figures/results/*.gif
+    - ../docs/computational_work/figures/results/matrices/*.png
+    - ../docs/computational_work/figures/results/tables/*.png
+    - ../docs/computational_work/figures/results/diagnostics/*.png
+
+execute:
+  enabled: false
+
+lang: en
+
+website:
+  title: "Semi-Implicit Shallow Water Equations"
+  site-url: "https://ederson-passos.github.io/applied-numerical-methods/en/"
+  repo-url: "https://github.com/Ederson-Passos/applied-numerical-methods"
+  repo-actions: [source]
+  description: "Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation — Casulli (1990) 2D Shallow Water Equations (PPGMap / UFRGS)."
+  page-navigation: true
+  bread-crumbs: true
+  back-to-top-navigation: true
+
+  navbar:
+    background: light
+    search: true
+    title: "2D Shallow Water Equations · Casulli (1990)"
+    left:
+      - text: "Overview"
+        href: index.qmd
+      - text: "Formulation"
+        menu:
+          - text: "1. Mathematical Model"
+            href: pages/01_mathematical_model.qmd
+          - text: "2. Spatial and Temporal Discretization"
+            href: pages/02_discretization.qmd
+          - text: "3. Pentadiagonal Linear Systems"
+            href: pages/03_linear_systems.qmd
+      - text: "Linear Algebra & Solvers"
+        menu:
+          - text: "4. Spectral Analysis"
+            href: pages/04_spectral_analysis.qmd
+          - text: "5. Iterative Solvers"
+            href: pages/05_iterative_solvers.qmd
+      - text: "Hydrodynamics & Synthesis"
+        menu:
+          - text: "6. Hydrodynamic Simulation"
+            href: pages/06_hydrodinamic_simulation.qmd
+          - text: "7. Results and Discussion"
+            href: pages/07_results_discussion.qmd
+      - text: "Reproducibility"
+        href: pages/08_reproducibility.qmd
+    right:
+      - text: "PORTUGUÊS | ENGLISH"
+        href: "../pt-BR/"
+        aria-label: "Switch language between Português and English"
+      - text: "Notebook"
+        href: "https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb"
+        target: _blank
+      - text: "Seminar Presentation (Portuguese only)"
+        href: ../docs/computational_work/apresentacao_casulli_1990.html
+        target: _blank
+      - icon: github
+        href: "https://github.com/Ederson-Passos/applied-numerical-methods"
+        aria-label: "GitHub Repository"
+
+  sidebar:
+    style: "docked"
+    search: false
+    collapse-level: 2
+    contents:
+      - text: "Overview"
+        href: index.qmd
+      - section: "Governing Model & Discretization"
+        contents:
+          - text: "1. Mathematical Model"
+            href: pages/01_mathematical_model.qmd
+          - text: "2. Spatial and Temporal Discretization"
+            href: pages/02_discretization.qmd
+          - text: "3. Pentadiagonal Linear Systems"
+            href: pages/03_linear_systems.qmd
+      - section: "Numerical Linear Algebra"
+        contents:
+          - text: "4. Spectral Analysis"
+            href: pages/04_spectral_analysis.qmd
+          - text: "5. Iterative Solvers"
+            href: pages/05_iterative_solvers.qmd
+      - section: "Simulation & Assessment"
+        contents:
+          - text: "6. Hydrodynamic Simulation"
+            href: pages/06_hydrodinamic_simulation.qmd
+          - text: "7. Results and Discussion"
+            href: pages/07_results_discussion.qmd
+          - text: "8. Reproducibility and References"
+            href: pages/08_reproducibility.qmd
+
+  page-footer:
+    border: true
+    left: "Éderson Passos Silva · PPGMap / Universidade Federal do Rio Grande do Sul (UFRGS)"
+    right:
+      - text: "Notebook (implementation.en.ipynb)"
+        href: "https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb"
+      - text: "Seminar Presentation (Portuguese only)"
+        href: ../docs/computational_work/apresentacao_casulli_1990.html
+      - text: "GitHub Repository"
+        href: "https://github.com/Ederson-Passos/applied-numerical-methods"
+
+format:
+  html:
+    theme: cosmo
+    css: ../assets/css/custom.css
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    toc-title: "On this page"
+    number-sections: false
+    smooth-scroll: true
+    anchor-sections: true
+    code-copy: true
+    code-overflow: wrap
+    html-math-method: mathjax
+    lightbox:
+      match: auto
+      effect: zoom
+      desc-position: bottom
+      loop: true
+    include-after-body:
+      - text: |
+          <script src="/assets/js/interactions.js" defer></script>
+          <script src="/assets/js/data-visualizations.js" defer></script>

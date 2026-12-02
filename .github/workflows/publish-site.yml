@@ -1,4 +1,4 @@
-name: Publish Quarto Scientific Website
+name: Publish Bilingual Quarto Scientific Website
 
 on:
   push:
@@ -25,27 +25,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate bilingual notebook parity and manuscript sources
+        run: |
+          python3 docs/computational_work/scripts/i18n/validate_notebooks_parity.py
+          test -f docs/i18n/glossary.md
+          test -f docs/i18n/figure_inventory.md
+          test -f docs/manuscript/en/main.tex
+          test -f docs/manuscript/en/main.pdf
+          test -f docs/manuscript/pt-BR/main.tex
+          test -f docs/manuscript/pt-BR/main.pdf
+          test -f README.md
+          test -f README.pt-BR.md
+
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Render Quarto website (static only, no notebook execution)
-        run: quarto render
+      - name: Render English and Portuguese Quarto websites (static only)
+        run: |
+          quarto render en
+          quarto render pt-BR
+          cp index.html _site/index.html
 
-      - name: Verify generated HTML output
+      - name: Verify localized HTML outputs
         run: |
           test -f _site/index.html
-          test -f _site/pages/01_mathematical_model.html
-          test -f _site/pages/02_discretization.html
-          test -f _site/pages/03_linear_systems.html
-          test -f _site/pages/04_spectral_analysis.html
-          test -f _site/pages/05_iterative_solvers.html
-          test -f _site/pages/06_hydrodinamic_simulation.html
-          test -f _site/pages/07_results_discussion.html
-          test -f _site/pages/08_reproducibility.html
-          test -f _site/docs/computational_work/apresentacao_casulli_1990.html
+          for lang in en pt-BR; do
+            test -f "_site/${lang}/index.html"
+            test -f "_site/${lang}/pages/01_mathematical_model.html"
+            test -f "_site/${lang}/pages/02_discretization.html"
+            test -f "_site/${lang}/pages/03_linear_systems.html"
+            test -f "_site/${lang}/pages/04_spectral_analysis.html"
+            test -f "_site/${lang}/pages/05_iterative_solvers.html"
+            test -f "_site/${lang}/pages/06_hydrodinamic_simulation.html"
+            test -f "_site/${lang}/pages/07_results_discussion.html"
+            test -f "_site/${lang}/pages/08_reproducibility.html"
+          done
+          test -f _site/en/docs/computational_work/apresentacao_casulli_1990.html
+          test -f _site/pt-BR/docs/computational_work/apresentacao_casulli_1990.html
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

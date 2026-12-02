@@ -1,0 +1,29 @@
+\section{Mathematical Model and Numerical Methods}
+
+Under the hydrostatic assumption ($H/L\ll1$), the 2D SWE in $(x,y,t)$ read:
+\begin{align}
+\frac{\partial u}{\partial t}+u\frac{\partial u}{\partial x}+v\frac{\partial u}{\partial y}&=-g\frac{\partial\eta}{\partial x}-\gamma u,\\
+\frac{\partial v}{\partial t}+u\frac{\partial v}{\partial x}+v\frac{\partial v}{\partial y}&=-g\frac{\partial\eta}{\partial y}-\gamma v,\\
+\frac{\partial\eta}{\partial t}+\frac{\partial(Hu)}{\partial x}+\frac{\partial(Hv)}{\partial y}&=0,
+\end{align}
+with $H=h+\eta$, $g=9.81\,\mathrm{m/s}^2$, and $\gamma=g\sqrt{u^2+v^2}/(C_z^2H)$ \citep{casulli1990}. On the staggered Arakawa C-grid, $\eta_{i,j}$ occupies cell centers `(Ny, Nx)` while $u_{i+1/2,j}$ and $v_{i,j+1/2}$ occupy vertical and horizontal faces, with arithmetic interface depth $h_v=2.75\,\mathrm{m}$ at $y=1350,1650\,\mathrm{m}$ (Figures~\ref{fig:en-grid}--\ref{fig:en-bathy}).
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/02_discretization.html#staggered-computational-grid}{%
+  \includegraphics[width=0.86\textwidth]{swe_staggered_grid.pdf}%
+}
+\caption{Staggered grid discretization placing $\eta$ at cell centers and $(u,v)$ on normal faces.}
+\label{fig:en-grid}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
+  \includegraphics[width=0.80\textwidth]{swe_bathymetry_fine.pdf}%
+}
+\caption{Channel--shelf bathymetry on the $120\times60$ fine mesh.}
+\label{fig:en-bathy}
+\end{figure}
+
+Discrete gradient $G$ and conservative divergence $D$ satisfy exact discrete Green's identity ($0.0$ error) and open-boundary mass conservation ($\le 3.13\times10^{-12}$). Eliminating $(u^{k+1},v^{k+1})$ with $\alpha^k=(1+\gamma^k\Delta t)^{-1}$ and $K^k=H^k\alpha^k$ yields the matrix-free five-point SPD system $A\boldsymbol{\eta}^{k+1}=\boldsymbol{b}^k$, where $A$ is symmetric ($\norm{A-A^\top}_\infty=0.0$) and strictly diagonally dominant (margin $1.0$). See \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/03_linear_systems.html}{Linear Systems} for full derivations.

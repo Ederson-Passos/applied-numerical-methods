@@ -1,6 +1,12 @@
 # Applied Numerical Methods
 ## Semi-Implicit Shallow Water Equations — Casulli (1990)
 
+**Language / Idioma:** **English** | [Português (Brasil)](README.pt-BR.md)  
+**Interactive Website:** [English (`/en/`)](https://ederson-passos.github.io/applied-numerical-methods/en/) · [Português (`/pt-BR/`)](https://ederson-passos.github.io/applied-numerical-methods/pt-BR/)  
+**Manuscripts (PDF):** [English](docs/manuscript/en/main.pdf) · [Português (Brasil)](docs/manuscript/pt-BR/main.pdf)  
+**Notebooks:** [`implementation.en.ipynb`](docs/computational_work/scripts/implementation.en.ipynb) · [`implementation.pt-BR.ipynb`](docs/computational_work/scripts/implementation.pt-BR.ipynb) · **Canonical:** [`implementation.ipynb`](docs/computational_work/scripts/implementation.ipynb)  
+**Seminar Presentation (Portuguese only):** [`apresentacao_casulli_1990.html`](docs/computational_work/apresentacao_casulli_1990.html)
+
 **Author:** Éderson Passos Silva  
 **Institution:** Universidade Federal do Rio Grande do Sul (UFRGS)  
 **Graduate Program:** Programa de Pós-Graduação em Matemática Aplicada (PPGMap)  

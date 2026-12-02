@@ -1,0 +1,26 @@
+{
+  "locale": "pt-BR",
+  "common": {
+    "x_axis_m": "x (m)",
+    "y_axis_m": "y (m)",
+    "time_h": "Tempo (h)",
+    "time_s": "Tempo (s)",
+    "elevation_m": "Elevação da superfície livre η (m)",
+    "total_depth_m": "Profundidade total H (m)",
+    "bathymetry_m": "Profundidade batimétrica h (m)",
+    "velocity_ms": "Velocidade (m/s)",
+    "iterations": "Iterações",
+    "wall_time_s": "Tempo mediano de execução (s)",
+    "rel_residual": "Resíduo relativo ||r||₂ / ||b||₂",
+    "condition_number": "Número de condição espectral κ₂(A)",
+    "courant_number": "Número de Courant Cr"
+  },
+  "figures": {
+    "swe_bathymetry_fine": "Batimetria na Malha Fina (120 × 60, Δx = Δy = 50 m)",
+    "swe_staggered_grid": "Malha Escalonada Tipo C vs. Malha Colocalizada",
+    "swe_full_spectrum": "Espectro Completo de Autovalores do Operador A",
+    "swe_final_solvers_benchmark_bars": "Benchmark dos Solucionadores: Iterações vs. Tempo de Execução",
+    "casulli_stage58_baseline_vs_corrected_hmin": "Profundidade Mínima H_min(t): Baseline vs. Formulação Corrigida",
+    "casulli_stage59_hydrodynamic_cycle_3d": "Ciclo Hidrodinâmico 3D (10º Período M2, 108–120 h)"
+  }
+}

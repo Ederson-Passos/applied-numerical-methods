@@ -1,0 +1,54 @@
+\section{Introdução}
+
+As equações de águas rasas (\emph{Shallow Water Equations}, SWE) descrevem a evolução de escoamentos com superfície livre quando a escala horizontal característica é muito maior que a profundidade. A redução hidrostática conduz a um modelo bidimensional para as velocidades médias na vertical e para a elevação da superfície livre. A formulação combina derivadas espaciais, transporte convectivo e conservação de massa; sua interpretação e discretização inserem-se no quadro geral das equações diferenciais parciais e da análise numérica \citep{courant1963,evans2010,atkinson2009}.
+
+O problema computacional considerado neste trabalho é a resolução repetida de sistemas lineares que surgem de uma discretização semi-implícita das SWE. A referência principal é o artigo de Casulli sobre diferenças finitas semi-implícitas para as equações bidimensionais de águas rasas \citep{casulli1990}. A escolha é adequada ao objetivo da disciplina porque conecta a discretização de equações diferenciais parciais à análise de matrizes esparsas, autovalores, condicionamento e métodos iterativos, tópicos de métodos numéricos tratados também nas notas da disciplina \citep{konzen2026a}.
+
+A questão central não é somente obter uma evolução hidrodinâmica, mas compreender como o esquema temporal e a malha produzem uma matriz estruturada, quais propriedades algébricas permitem aplicar o Gradiente Conjugado e como os precondicionadores modificam o custo total da solução. A análise espectral fornece uma descrição complementar à contagem de iterações: para matrizes simétricas definidas positivas, o condicionamento e a distribuição dos autovalores ajudam a interpretar o comportamento dos métodos de Krylov \citep{saad2003}.
+
+\subsection{Objetivos e delimitação}
+
+O objetivo geral é implementar e analisar a cadeia numérica que conecta a formulação semi-implícita de Casulli à resolução dos sistemas lineares e à simulação de dez ciclos da maré de referência. Os objetivos específicos são: (i) construir a malha escalonada, os operadores de gradiente e divergência e as condições de contorno; (ii) derivar e aplicar o operador linear em forma \emph{matrix-free}; (iii) verificar simetria, positividade e propriedades espectrais; (iv) comparar CG, PCG-Jacobi, PCG-SSOR e ADI; e (v) executar a simulação hidrodinâmica e auditar duas decisões da implementação inicial.
+
+O desenvolvimento computacional foi organizado em um notebook Jupyter intitulado \emph{Implementation}, que integra a implementação, os testes de verificação, os experimentos e os resultados numéricos do projeto. O arquivo está disponível publicamente no repositório do trabalho e pode ser acessado diretamente pelo link \href{https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.ipynb}{\emph{Implementation.ipynb} no GitHub}. Para facilitar a leitura, o notebook está estruturado em etapas numeradas: a etapa 0 define o problema e o benchmark de Casulli; a etapa 1 apresenta a formulação matemática e a arquitetura computacional; a etapa 2 desenvolve a discretização espacial e temporal; a etapa 3 constrói o sistema linear; a etapa 4 realiza a análise espectral e compara os solucionadores; a etapa 5 integra o modelo hidrodinâmico; as etapas 6 e 7 reúnem experimentos complementares de implementação em JAX, desempenho e refinamento de malha; e a etapa 8 sintetiza e discute os resultados. Assim, a numeração identifica a organização interna do material computacional, e não oito métodos independentes ou oito capítulos deste manuscrito.
+
+Neste artigo, o núcleo da investigação corresponde às etapas 0 a 5, que abrangem a definição do benchmark, a formulação, a discretização, a construção e análise do sistema linear, a comparação dos solucionadores e a simulação hidrodinâmica. A etapa 8 é utilizada para organizar a interpretação dos resultados dessas etapas. As etapas 6 e 7, relativas à implementação complementar em JAX, à escalabilidade e ao refinamento de malha, são tratadas como extensão secundária; seus resultados detalhados estão na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/07_results_discussion.html}{Complementary Computational Experiments} do site do projeto. O leitor pode consultar o notebook para acompanhar os códigos, testes e saídas associados a cada etapa; o manuscrito, por sua vez, seleciona e discute os elementos centrais para a análise numérica. Não se pretende afirmar uma reprodução integral do código original nem uma validação física baseada em dados observacionais; o que se avalia é a coerência da implementação, seus resíduos, balanços discretos e comportamento nas configurações calculadas.
+
+\subsection{Configuração da aplicação}
+
+O domínio retangular tem dimensões $L_x=6000\,\mathrm{m}$ e $L_y=3000\,\mathrm{m}$. O canal central ocupa $1350\leq y\leq1650\,\mathrm{m}$, tem largura de $300\,\mathrm{m}$ e profundidade batimétrica $h=5\,\mathrm{m}$. A plataforma adjacente tem profundidade $h=0{,}5\,\mathrm{m}$. A fronteira oeste é aberta somente no trecho do canal; as demais fronteiras são impermeáveis. A elevação prescrita na abertura é
+\begin{equation}
+\eta_b(t)=0{,}4\sin\left(\frac{2\pi t}{T_{M_2}}\right),
+\qquad T_{M_2}=12\,\mathrm{h},
+\label{eq:tide}
+\end{equation}
+e o estado inicial é de repouso. Adotam-se $g=9{,}81\,\mathrm{m/s^2}$, forçamentos de superfície nulos ($\tau_x=\tau_y=0$) e coeficiente de Chezy $C_z=80\,\mathrm{m}^{1/2}/\mathrm{s}$ para o atrito de fundo.
+
+Foram usadas duas malhas: uma grossa, $N_x\times N_y=40\times20$, com $\Delta x=\Delta y=150\,\mathrm{m}$, e uma fina, $120\times60$, com $\Delta x=\Delta y=50\,\mathrm{m}$. Na simulação de dez ciclos (120 h), as configurações são: malha grossa com $\Delta t=60\,\mathrm{s}$ e $\tau=30\,\mathrm{s}$; malha grossa com $\Delta t=360\,\mathrm{s}$ e $\tau=30\,\mathrm{s}$; e malha fina com $\Delta t=60\,\mathrm{s}$ e $\tau=15\,\mathrm{s}$.
+
+A implementação-base foi escrita em Python, utilizando NumPy para operações com arranjos e Matplotlib para visualização. Os operadores, produtos matriz-vetor, solucionadores, precondicionadores e rotinas de avanço temporal foram construídos no próprio projeto. O notebook e seus resultados são a fonte dos dados, tabelas e figuras deste texto.
+
+\paragraph{Disponibilidade do código e reprodutibilidade.}
+O código-fonte, os experimentos computacionais e os resultados
+utilizados neste trabalho estão documentados em um notebook
+Jupyter, disponibilizado publicamente no repositório do projeto.
+O notebook pode ser acessado diretamente em
+\href{https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.ipynb}{Implementation.ipynb}. Os arquivos complementares, incluindo
+as figuras e demais materiais computacionais, encontram-se
+disponíveis na
+\href{https://github.com/Ederson-Passos/applied-numerical-methods/tree/main/docs/computational_work}{pasta computational\_work do repositório}.
+
+\subsection{Declaração de uso de ferramenta de inteligência artificial}
+
+Foi utilizada a ferramenta ChatGPT, desenvolvida pela OpenAI, e Gemini, do Google,
+como recurso de apoio à elaboração deste trabalho. Sua utilização
+compreendeu o auxílio na organização da estrutura do manuscrito,
+na redação e revisão linguística, na interpretação e exposição
+textual dos resultados registrados no notebook, bem como na
+preparação e organização dos arquivos LaTeX.
+
+A ferramenta não foi utilizada para executar os experimentos
+computacionais ou produzir os dados numéricos apresentados.
+A implementação dos métodos, a execução dos experimentos e a
+verificação dos resultados são de responsabilidade do autor,
+que revisou o conteúdo produzido com auxílio das ferramentas. Todo o código gerado foi manufaturado pelo autor, com apoio de revisão do modelo de IA em pontos específicos.

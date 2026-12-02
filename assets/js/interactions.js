@@ -152,6 +152,37 @@
     updateScrollFade();
   }
 
+  function initLanguageSwitcher() {
+    var path = window.location.pathname;
+    var currentLang = null;
+    if (path.indexOf("/pt-BR/") !== -1 || /\/pt-BR$/.test(path)) {
+      currentLang = "pt-BR";
+    } else if (path.indexOf("/en/") !== -1 || /\/en$/.test(path)) {
+      currentLang = "en";
+    }
+    if (!currentLang) return;
+
+    try {
+      window.localStorage.setItem("swe_preferred_lang", currentLang);
+    } catch (e) {}
+
+    var targetLang = currentLang === "pt-BR" ? "en" : "pt-BR";
+    var switchedPath = path.replace(
+      new RegExp("/" + currentLang + "(?=/|$)"),
+      "/" + targetLang
+    );
+
+    var links = document.querySelectorAll('a[href*="../pt-BR/"], a[href*="../en/"], a[aria-label*="Switch language"], a[aria-label*="Alternar idioma"]');
+    links.forEach(function (link) {
+      link.setAttribute("href", switchedPath + (window.location.hash || ""));
+      link.addEventListener("click", function () {
+        try {
+          window.localStorage.setItem("swe_preferred_lang", targetLang);
+        } catch (e) {}
+      });
+    });
+  }
+
   function resolveProjectAsset(relPathFromRoot) {
     var clean = relPathFromRoot.replace(/^\/+/, "");
     var inSubdir = /\/pages\/[^/]*$/.test(window.location.pathname);
@@ -174,12 +205,14 @@
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
+      initLanguageSwitcher();
       initFrontispieceScrollFade();
       wrapResponsiveTables();
       initHydroViewerPanels();
       initFallbackLightbox();
     });
   } else {
+    initLanguageSwitcher();
     initFrontispieceScrollFade();
     wrapResponsiveTables();
     initHydroViewerPanels();

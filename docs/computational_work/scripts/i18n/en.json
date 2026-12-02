@@ -1,0 +1,26 @@
+{
+  "locale": "en",
+  "common": {
+    "x_axis_m": "x (m)",
+    "y_axis_m": "y (m)",
+    "time_h": "Time (h)",
+    "time_s": "Time (s)",
+    "elevation_m": "Free-surface elevation η (m)",
+    "total_depth_m": "Total water depth H (m)",
+    "bathymetry_m": "Bathymetric depth h (m)",
+    "velocity_ms": "Velocity (m/s)",
+    "iterations": "Iterations",
+    "wall_time_s": "Median wall-clock time (s)",
+    "rel_residual": "Relative residual ||r||₂ / ||b||₂",
+    "condition_number": "Spectral condition number κ₂(A)",
+    "courant_number": "Courant number Cr"
+  },
+  "figures": {
+    "swe_bathymetry_fine": "Fine-Mesh Bathymetry (120 × 60, Δx = Δy = 50 m)",
+    "swe_staggered_grid": "Staggered Arakawa C-Grid vs. Collocated Grid",
+    "swe_full_spectrum": "Complete Eigenvalue Spectrum of Operator A",
+    "swe_final_solvers_benchmark_bars": "Iterative Solvers Benchmark: Iterations vs. Wall-Clock Time",
+    "casulli_stage58_baseline_vs_corrected_hmin": "Minimum Depth H_min(t): Baseline vs. Corrected Formulation",
+    "casulli_stage59_hydrodynamic_cycle_3d": "3D Hydrodynamic Cycle (10th M2 Period, 108–120 h)"
+  }
+}
