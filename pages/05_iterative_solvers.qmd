@@ -87,3 +87,42 @@ $$
 
 ![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../docs/computational_work/figures/results/swe_final_solvers_isotime_tradeoff.png)
 :::
+
+## Interactive Solver Benchmark Explorer
+
+Use the grid selector below to compare `CG`, `PCG-Jacobi`, `PCG-SSOR`, and `ADI` from [`assets/data/results.json`](../assets/data/results.json) (`solvers_final_benchmark`). Iteration counts and wall-clock execution times are plotted on separate axes to highlight that **fewer iterations do not imply faster execution** when per-iteration sequential overhead dominates.
+
+::: {.swe-viz-card}
+::: {.swe-viz-controls}
+<label for="swe-solver-grid-select">Reference grid:</label>
+<select id="swe-solver-grid-select" class="swe-select" aria-label="Select reference grid for solver comparison">
+  <option value="Fine (120x60)" selected>Fine grid (120 × 60, N = 7,200)</option>
+  <option value="Coarse (40x20)">Coarse grid (40 × 20, N = 800)</option>
+</select>
+:::
+
+### Iteration Count Comparison
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive iteration count chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-iterations"}
+:::
+
+### Median Wall-Clock Execution Time (s)
+Hover over each bar to inspect the measured standard deviation across the 5 timed repetitions.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive wall-clock time chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-wallclock"}
+:::
+
+### Final Relative Residuals vs. Stopping Tolerance ($\mathrm{tol} = 10^{-10}$)
+All four solvers satisfy the stopping criterion $\lVert \mathbf{r}_m \rVert_2 / \lVert \mathbf{b} \rVert_2 \le 10^{-10}$ on both meshes.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive residual chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-residuals"}
+:::
+:::

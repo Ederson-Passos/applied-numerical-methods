@@ -15,6 +15,7 @@ project:
     - "!README.md"
   resources:
     - assets/js/interactions.js
+    - assets/js/data-visualizations.js
     - assets/data/results.json
     - docs/computational_work/apresentacao_casulli_1990.html
     - docs/computational_work/main.pdf
@@ -143,3 +144,4 @@ format:
     include-after-body:
       - text: |
           <script src="/assets/js/interactions.js" defer></script>
+          <script src="/assets/js/data-visualizations.js" defer></script>
