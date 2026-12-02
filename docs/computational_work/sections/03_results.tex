@@ -29,11 +29,15 @@ As Figuras~\ref{fig:spectrum-coarse} e~\ref{fig:spectrum-fine} mostram os espect
 \begin{figure}[htbp]
 \centering
 \begin{subfigure}{0.48\textwidth}\centering
-\includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
+}
 \caption{Malha $40\times20$.}\label{fig:spectrum-coarse}
 \end{subfigure}\hfill
 \begin{subfigure}{0.48\textwidth}\centering
-\includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
+}
 \caption{Malha $120\times60$.}\label{fig:spectrum-fine}
 \end{subfigure}
 \caption{Espectros completos das matrizes de referência. A faixa de autovalores aumenta com o refinamento considerado. Fonte: saída do notebook do autor.}
@@ -69,7 +73,9 @@ Na malha grossa, o PCG-Jacobi reduziu o tempo mediano de 2,910 ms para 1,831 ms 
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
+  \includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
+}
 \caption{Comparação final dos solvers. O SSOR comprime mais a contagem de iterações, enquanto Jacobi alcança menor tempo efetivo na implementação NumPy. Fonte: saída do notebook do autor.}
 \label{fig:benchmark}
 \end{figure}
@@ -100,7 +106,9 @@ A comparação entre baseline e implementação corrigida mostrou diferenças de
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{%
+  \includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}%
+}
 \caption{Comparação temporal da profundidade mínima entre baseline e implementação corrigida nas três configurações. As correções alteram pouco o mínimo global, embora eliminem as inconsistências identificadas. Fonte: saída do notebook do autor.}
 \label{fig:audit-main}
 \end{figure}

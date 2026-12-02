@@ -23,14 +23,18 @@ A elevação $\eta_{i,j}$ e a batimetria são armazenadas nos centros das célul
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{swe_staggered_grid.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#staggered-computational-grid}{%
+  \includegraphics[width=0.88\textwidth]{swe_staggered_grid.pdf}%
+}
 \caption{Malha escalonada usada na discretização. A elevação ocupa os centros e as velocidades ocupam as faces, com dimensões adicionais nas fronteiras. Fonte: saída do notebook do autor.}
 \label{fig:grid-main}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{swe_bathymetry_fine.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
+  \includegraphics[width=0.82\textwidth]{swe_bathymetry_fine.pdf}%
+}
 \caption{Batimetria do canal central e da plataforma na malha fina. As faces de velocidade recebem profundidades interpoladas a partir da batimetria escalar, conforme a convenção de interface implementada. Fonte: saída do notebook do autor.}
 \label{fig:bathy-main}
 \end{figure}
@@ -56,14 +60,18 @@ A fronteira oeste é aberta apenas nas linhas do canal e recebe a elevação dad
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.86\textwidth]{swe_tidal_boundary_forcing.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#boundary-conditions-on-the-staggered-grid}{%
+  \includegraphics[width=0.86\textwidth]{swe_tidal_boundary_forcing.pdf}%
+}
 \caption{Forçamento M$_2$ prescrito na fronteira oeste aberta: amplitude de $0{,}4\,\mathrm{m}$ e período de 12 h. Fonte: saída do notebook do autor.}
 \label{fig:forcing-main}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.84\textwidth]{swe_boundary_conditions_map.pdf}
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#initial-and-boundary-conditions}{%
+  \includegraphics[width=0.84\textwidth]{swe_boundary_conditions_map.pdf}%
+}
 \caption{Condições de contorno: abertura no trecho oeste correspondente ao canal e paredes impermeáveis nas demais partes do contorno. Fonte: saída do notebook do autor.}
 \label{fig:bc-main}
 \end{figure}
