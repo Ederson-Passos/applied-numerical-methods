@@ -48,8 +48,12 @@ jobs:
           quarto render en
           quarto render pt-BR
           cp index.html _site/index.html
+          mkdir -p _site/assets _site/en/assets _site/pt-BR/assets
+          cp -r assets/. _site/assets/
+          cp -r assets/. _site/en/assets/
+          cp -r assets/. _site/pt-BR/assets/
 
-      - name: Verify localized HTML outputs
+      - name: Verify localized HTML outputs and shared assets
         run: |
           test -f _site/index.html
           for lang in en pt-BR; do
@@ -62,9 +66,14 @@ jobs:
             test -f "_site/${lang}/pages/06_hydrodinamic_simulation.html"
             test -f "_site/${lang}/pages/07_results_discussion.html"
             test -f "_site/${lang}/pages/08_reproducibility.html"
+            test -f "_site/${lang}/assets/js/interactions.js"
+            test -f "_site/${lang}/assets/js/data-visualizations.js"
+            test -f "_site/${lang}/assets/data/results.json"
           done
-          test -f _site/en/docs/computational_work/apresentacao_casulli_1990.html
-          test -f _site/pt-BR/docs/computational_work/apresentacao_casulli_1990.html
+          test -f _site/docs/computational_work/apresentacao_casulli_1990.html
+          test -f _site/docs/manuscript/en/main.pdf
+          test -f _site/docs/manuscript/pt-BR/main.pdf
+          test -f _site/docs/computational_work/figures/pictures/hudson_river_scene-john_frederick_kensett-1857.jpg
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

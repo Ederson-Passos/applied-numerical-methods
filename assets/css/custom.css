@@ -273,6 +273,11 @@ a:focus {
   color: #ffffff;
 }
 
+.btn-academic-primary code {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
 /* Research Question & Theorem / Formulation Callout Boxes */
 .research-question-box {
   background-color: var(--swe-bg-surface);
