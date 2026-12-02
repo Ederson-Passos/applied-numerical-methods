@@ -52,6 +52,9 @@ jobs:
           cp -r assets/. _site/assets/
           cp -r assets/. _site/en/assets/
           cp -r assets/. _site/pt-BR/assets/
+          mkdir -p _site/docs/manuscript/en _site/docs/manuscript/pt-BR
+          cp docs/manuscript/en/main.pdf _site/docs/manuscript/en/main.pdf
+          cp docs/manuscript/pt-BR/main.pdf _site/docs/manuscript/pt-BR/main.pdf
 
       - name: Verify localized HTML outputs and shared assets
         run: |
