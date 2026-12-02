@@ -20,7 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: >-
+        ${{ steps.deployment.outputs.page_url
+          || steps.deployment-retry-1.outputs.page_url
+          || steps.deployment-retry-2.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,4 +57,24 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before deployment retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 10
+
+      - name: Retry GitHub Pages deployment
+        id: deployment-retry-1
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before final deployment retry
+        if: steps.deployment-retry-1.outcome == 'failure'
+        run: sleep 20
+
+      - name: Final GitHub Pages deployment attempt
+        id: deployment-retry-2
+        if: steps.deployment-retry-1.outcome == 'failure'
         uses: actions/deploy-pages@v4
