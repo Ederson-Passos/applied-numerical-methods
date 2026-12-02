@@ -52,6 +52,12 @@ jobs:
           cp -r assets/. _site/assets/
           cp -r assets/. _site/en/assets/
           cp -r assets/. _site/pt-BR/assets/
+          mkdir -p _site/docs/computational_work/docs _site/docs/manuscript/en _site/docs/manuscript/pt-BR
+          cp docs/computational_work/apresentacao_casulli_1990.html _site/docs/computational_work/
+          cp docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf _site/docs/computational_work/docs/
+          cp docs/manuscript/en/main.pdf _site/docs/manuscript/en/main.pdf
+          cp docs/manuscript/pt-BR/main.pdf _site/docs/manuscript/pt-BR/main.pdf
+          find docs/computational_work/figures -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.gif' \) -exec cp --parents {} _site/ \;
 
       - name: Verify localized HTML outputs and shared assets
         run: |
@@ -71,9 +77,11 @@ jobs:
             test -f "_site/${lang}/assets/data/results.json"
           done
           test -f _site/docs/computational_work/apresentacao_casulli_1990.html
+          test -f _site/docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf
           test -f _site/docs/manuscript/en/main.pdf
           test -f _site/docs/manuscript/pt-BR/main.pdf
           test -f _site/docs/computational_work/figures/pictures/hudson_river_scene-john_frederick_kensett-1857.jpg
+          test -f _site/docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
