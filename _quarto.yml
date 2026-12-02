@@ -19,6 +19,7 @@ project:
     - docs/computational_work/apresentacao_casulli_1990.html
     - docs/computational_work/main.pdf
     - docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf
+    - docs/computational_work/figures/pictures/*.jpg
     - docs/computational_work/figures/*.png
     - docs/computational_work/figures/results/*.png
     - docs/computational_work/figures/results/*.gif

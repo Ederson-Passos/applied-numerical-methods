@@ -1,8 +1,31 @@
 ---
-title: "Semi-Implicit Shallow Water Equations"
-subtitle: "Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation"
+pagetitle: "Semi-Implicit Shallow Water Equations — Casulli (1990)"
 toc: true
 ---
+
+```{=html}
+<div class="frontispiece-hero" id="frontispieceHero">
+  <div class="painting-stage" id="paintingStage">
+    <img
+      src="docs/computational_work/figures/pictures/hudson_river_scene-john_frederick_kensett-1857.jpg"
+      alt="John Frederick Kensett — Hudson River Scene (1857), The Metropolitan Museum of Art"
+      class="nolightbox"
+    >
+    <div class="painting-veil"></div>
+  </div>
+  <div class="painting-credit">
+    <span class="painting-context">Frontispiece — Natural estuarine and watershed basins, such as the tidal Hudson River depicted above, couple a deep main channel with shallow lateral shoals and confining banks, illustrating the real-world physical geometry idealized by two-dimensional shallow water models.</span>
+    <span class="painting-attribution">John Frederick Kensett, <em>Hudson River Scene</em>, 1857 · <a href="https://www.metmuseum.org/art/collection/search/11310" target="_blank" rel="noopener">The Metropolitan Museum of Art</a></span>
+  </div>
+</div>
+
+<header id="title-block-header" class="quarto-title-block default frontispiece-title-block">
+  <div class="quarto-title">
+    <h1 class="title">Semi-Implicit Shallow Water Equations</h1>
+    <p class="subtitle lead">Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation</p>
+  </div>
+</header>
+```
 
 ::: {.academic-meta-header}
 ::: {.academic-meta-grid}

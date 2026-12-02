@@ -128,6 +128,30 @@
     });
   }
 
+  function initFrontispieceScrollFade() {
+    var paintingStage = document.getElementById("paintingStage");
+    if (!paintingStage) return;
+
+    var fadeEnd = 430;
+    var prefersReducedMotion =
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function updateScrollFade() {
+      var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      var alpha = Math.max(0, 1 - scrollTop / fadeEnd);
+      paintingStage.style.opacity = alpha.toFixed(3);
+      if (!prefersReducedMotion) {
+        paintingStage.style.transform =
+          "translateY(" + Math.min(48, scrollTop * 0.11).toFixed(1) + "px)";
+      }
+    }
+
+    window.addEventListener("scroll", updateScrollFade, { passive: true });
+    window.addEventListener("resize", updateScrollFade);
+    updateScrollFade();
+  }
+
   function resolveProjectAsset(relPathFromRoot) {
     var clean = relPathFromRoot.replace(/^\/+/, "");
     var inSubdir = /\/pages\/[^/]*$/.test(window.location.pathname);
@@ -150,11 +174,13 @@
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
+      initFrontispieceScrollFade();
       wrapResponsiveTables();
       initHydroViewerPanels();
       initFallbackLightbox();
     });
   } else {
+    initFrontispieceScrollFade();
     wrapResponsiveTables();
     initHydroViewerPanels();
     initFallbackLightbox();
