@@ -102,7 +102,7 @@ Fina, $\Delta t=60$ s & 0,075859 & 5,433344 & $1,00\times10^{-10}$ & $7,46\times
 \end{tabular}}
 \end{table}
 
-A comparação entre baseline e implementação corrigida mostrou diferenças de profundidade mínima inferiores a $0{,}8$ mm. A simulação corrigida também apresentou diferenças máximas entre os estados de 108 h e 120 h da ordem de $10^{-12}$ a $10^{-11}$ para $\eta$, $u$ e $v$, indicando periodicidade numérica muito estreita no ciclo final. A Figura~\ref{fig:audit-main} registra a comparação visual entre as duas versões; o diagnóstico espaço-temporal e o balanço local são aprofundados na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} do site do projeto.
+A comparação entre baseline e implementação corrigida mostrou diferenças de profundidade mínima inferiores a $0{,}8$ mm. A simulação corrigida também apresentou diferenças máximas entre os estados de 108 h e 120 h da ordem de $10^{-12}$ a $10^{-11}$ para $\eta$, $u$ e $v$, indicando periodicidade numérica muito estreita no ciclo final. A Figura~\ref{fig:audit-main} registra a comparação visual entre as duas versões; o diagnóstico espaço-temporal e o balanço local são aprofundados na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/06_hydrodinamic_simulation.html}{Simulação Hidrodinâmica} do site do projeto.
 
 \begin{figure}[htbp]
 \centering
@@ -115,6 +115,6 @@ A comparação entre baseline e implementação corrigida mostrou diferenças de
 
 \subsection{Resultados complementares de computação}
 
-A etapa JAX CPU, de caráter complementar, apresentou tempos por passo de 0,00665 s (NumPy) e 0,00136 s (JAX) na malha grossa, e de 0,07978 s e 0,01466 s na malha fina, com speedups de 4,90 e 5,44. A análise posterior de refinamento não mostrou redução sistemática do erro entre malhas para todas as variáveis; por isso, os resultados não permitem afirmar uma ordem global de convergência espacial. Esses experimentos são apresentados em maior detalhe na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/07_results_discussion.html}{Complementary Computational Experiments} do site do projeto e não alteram a conclusão central, que se concentra nos métodos lineares e na simulação NumPy.
+A etapa JAX CPU, de caráter complementar, apresentou tempos por passo de 0,00665 s (NumPy) e 0,00136 s (JAX) na malha grossa, e de 0,07978 s e 0,01466 s na malha fina, com speedups de 4,90 e 5,44. A análise posterior de refinamento não mostrou redução sistemática do erro entre malhas para todas as variáveis; por isso, os resultados não permitem afirmar uma ordem global de convergência espacial. Esses experimentos são apresentados em maior detalhe na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/07_results_discussion.html}{Experimentos Computacionais Complementares} do site do projeto e não alteram a conclusão central, que se concentra nos métodos lineares e na simulação NumPy.
 
 \FloatBarrier

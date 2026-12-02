@@ -1,7 +1,30 @@
-\section{Results and Discussion}
+\section{Results}
 
-\subsection{Spectral Properties and Iterative Solvers}
-Dense `eigvalsh` spectra yield $\lambda_{\min}=1.001952$, $\lambda_{\max}=52.819746$, $\kappa_2(A)=52.716864$ on the coarse grid ($99.39\%$ zeros) and $\lambda_{\min}=1.001940$, $\lambda_{\max}=549.520284$, $\kappa_2(A)=548.456405$ on the fine grid ($99.93\%$ zeros), as shown in Figures~\ref{fig:en-spec-c}--\ref{fig:en-spec-f}. Matrix-free Power, Inverse Power with inner CG, and reorthogonalized Lanczos ($m\le480$) recover these extrema accurately.
+\subsection{Verification of Discrete Operators and the Linear System}
+
+Across both computational grids, all verification checks on array dimensions, face bathymetry interpolation, gradients of linear scalar fields, and divergences of linear vector fluxes passed. Maximum absolute errors for the discrete gradient ranged between $10^{-17}$ and $4\times10^{-17}$, whereas for linear flux divergence the maximum error reported was exact machine zero on both grids. The global discrete conservation identity comparing summed interior divergence against net boundary flux yielded absolute discrepancies of $2.05\times10^{-12}$ and $2.27\times10^{-12}$ in the recorded tests, confirming discrete compatibility of the operators on the staggered grid.
+
+Explicit dense matrix assembly served as an independent reference check on the matrix-free stencil product. On the coarse grid, $A$ has dimension $800\times800$; on the fine grid, $7200\times7200$. Symmetry discrepancies on both reference matrices were identically zero, and equivalence between explicit matrix--vector multiplication and matrix-free stencil evaluation held to machine precision. Verification tests for positive diagonal entries, off-diagonal sign structure, reciprocal neighbor couplings, strict diagonal dominance, and positive quadratic forms all passed.
+
+\subsection{Eigenvalue Spectrum and Conditioning}
+
+Table~\ref{tab:spectrum} summarizes the extreme eigenvalues and Euclidean spectral condition numbers computed via exact symmetric diagonalization on the two rest-state reference matrices. Refining the grid from $40\times20$ to $120\times60$ increased $\lambda_{\max}$ from approximately $52.82$ to $549.52$, whereas $\lambda_{\min}$ remained anchored near $1.002$ due to the identity shift in $A$. Consequently, $\kappa_2(A)$ rose from $52.72$ to $548.46$.
+
+\begin{table}[htbp]
+\centering
+\caption{Extreme eigenvalues and spectral condition numbers of the rest-state reference matrices.}
+\label{tab:spectrum}
+\begin{tabular}{lrrrr}
+\toprule
+Grid & $N$ & $\lambda_{\min}$ & $\lambda_{\max}$ & $\kappa_2(A)$\\
+\midrule
+$40\times20$ & 800 & 1.001952 & 52.819746 & 52.716864\\
+$120\times60$ & 7200 & 1.001940 & 549.520284 & 548.456405\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figures~\ref{fig:spectrum-coarse} and~\ref{fig:spectrum-fine} display the complete ordered eigenvalue spectra for both grids, illustrating the marked expansion of the upper spectral range on the fine mesh. The Power Method and Inverse Power Method accurately recovered the extreme eigenvalues, while the reorthogonalized Lanczos algorithm constructed Ritz approximations across Krylov subspaces of increasing dimension. Enlarging the Krylov subspace dimension particularly improved estimates of the lower spectral extreme $\lambda_{\min}$, which requires richer spectral resolution than the dominant upper mode.
 
 \begin{figure}[htbp]
 \centering
@@ -9,23 +32,28 @@ Dense `eigvalsh` spectra yield $\lambda_{\min}=1.001952$, $\lambda_{\max}=52.819
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
   \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
 }
-\caption{Coarse $40\times20$.}\label{fig:en-spec-c}
+\caption{Coarse grid ($40\times20$).}\label{fig:spectrum-coarse}
 \end{subfigure}\hfill
 \begin{subfigure}{0.48\textwidth}\centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
   \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
 }
-\caption{Fine $120\times60$.}\label{fig:en-spec-f}
+\caption{Fine grid ($120\times60$).}\label{fig:spectrum-fine}
 \end{subfigure}
-\caption{Complete eigenvalue spectra of the reference pentadiagonal operators.}
+\caption{Complete ordered eigenvalue spectra of the rest-state reference matrices. The eigenvalue spread expands substantially under spatial mesh refinement at fixed $\Delta t$. Source: author's notebook output.}
+\label{fig:spectra}
 \end{figure}
 
-Table~\ref{tab:en-solvers} and Figure~\ref{fig:en-bench} summarize the controlled solver benchmark ($\mathrm{tol}=10^{-10}$). Although `PCG-SSOR` requires the fewest iterations ($19$ and $38$), `PCG-Jacobi` achieves the lowest median wall-clock time ($0.001831\,\mathrm{s}$ and $0.013955\,\mathrm{s}$) because elementwise diagonal scaling vectorizes in NumPy whereas sequential SSOR sweeps do not.
+In a separate sensitivity experiment holding the Courant number fixed at $C_r=8$ on the heterogeneous channel--shelf bathymetry (adjusting $\Delta t$ proportionally to $\Delta x$), the condition number increased moderately from $416.95$ to $480.35$ and $497.14$ across the $40\times20$, $80\times40$, and $120\times60$ grids. Those values belong to the constant-$C_r$ parametric study and must be distinguished from the fixed-$\Delta t$ reference benchmarks in Table~\ref{tab:spectrum}.
+
+\subsection{Comparison of Iterative Solvers}
+
+Table~\ref{tab:solvers} reports the controlled Stage 4 solver benchmark. Every solver converged to relative residuals below $10^{-10}$. PCG-SSOR achieved the lowest iteration counts on both grids, yet incurred the longest median wall-clock execution times. PCG-Jacobi was the fastest solver on both meshes.
 
 \begin{table}[htbp]
 \centering
-\caption{Final solver benchmark: iteration counts and median wall-clock times.}
-\label{tab:en-solvers}
+\caption{Final solver benchmark: iteration counts and median wall-clock execution time.}
+\label{tab:solvers}
 \small
 \begin{tabular}{lrrrr}
 \toprule
@@ -36,19 +64,57 @@ Method & Iterations & Time (s) & Iterations & Time (s)\\
 CG & 75 & 0.002910 & 229 & 0.019725\\
 PCG-Jacobi & 56 & 0.001831 & 155 & 0.013955\\
 PCG-SSOR & 19 & 0.032559 & 38 & 0.521316\\
-ADI (batched Thomas) & 37 & 0.028108 & 111 & 0.248062\\
+ADI & 37 & 0.028108 & 111 & 0.248062\\
 \bottomrule
 \end{tabular}
 \end{table}
 
+On the coarse grid, PCG-Jacobi reduced median runtime from $2.910\,\mathrm{ms}$ to $1.831\,\mathrm{ms}$ relative to unpreconditioned CG; on the fine grid, median runtime fell from $19.725\,\mathrm{ms}$ to $13.955\,\mathrm{ms}$. Although PCG-SSOR compressed iteration counts from $75$ to $19$ and from $229$ to $38$, the sequential forward and backward triangular sweeps required at each iteration outweighed that spectral gain in Python/NumPy. ADI likewise reduced outer iterations relative to CG, but its batched tridiagonal sweeps remained slower than vectorized diagonal scaling in the tested regimes. Figure~\ref{fig:benchmark} contrasts iteration count against median runtime, underscoring why solver efficiency cannot be judged from iteration count alone.
+
 \begin{figure}[htbp]
 \centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
-  \includegraphics[width=0.92\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
+  \includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
 }
-\caption{Iterative solver comparison: iteration counts vs.\ median wall-clock time.}
-\label{fig:en-bench}
+\caption{Final controlled comparison of linear solvers. SSOR achieves the strongest compression in iteration count, whereas Jacobi delivers the shortest effective runtime in the vectorized NumPy implementation. Source: author's notebook output.}
+\label{fig:benchmark}
 \end{figure}
 
-\subsection{Audited Hydrodynamic Simulations and JAX CPU Scaling}
-Ten-cycle ($120\,\mathrm{h}$) audited integrations achieve relative mass errors $\le 7.46\times10^{-7}$, periodic differences $\max|\eta(120)-\eta(108)|\le 2.08\times10^{-12}\,\mathrm{m}$, and $H_{\min}=0.072664\,\mathrm{m}$ (coarse $\Delta t=60\,\mathrm{s}$), $0.073102\,\mathrm{m}$ (coarse $\Delta t=360\,\mathrm{s}$), and $0.075859\,\mathrm{m}$ (fine $\Delta t=60\,\mathrm{s}$). Complementary JAX CPU (`0.10.2`, `float64`) runs match NumPy within $10^{-12}\text{--}10^{-11}$ with `4.90x` and `5.44x` 12-step speedups (`1.397` scaling exponent up to $480\times240$); GPU acceleration was not evaluated due to WSL CUDA storage limits. See \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} and \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/07_results_discussion.html}{Results and Discussion}.
+\subsection{Hydrodynamic Simulation and Methodological Audit}
+
+The ten-cycle ($120\,\mathrm{h}$) tidal integration was carried out across all three space--time configurations using PCG-Jacobi as the elliptic solver at every step. A dedicated methodological audit identified two subtle discrepancies in the initial baseline relative to Casulli's reference formulation: (i) the prescribed open-boundary elevation at $t^{k+1}$ had been injected into both the implicit Dirichlet right-hand side and the explicit wet-face depth $H_u^k$ along the western channel mouth, whereas semi-implicit linearization requires evaluating explicit face depths strictly at time level $t^k$; and (ii) the quadratic Ch\'ezy friction coefficient had been evaluated at arrival faces rather than interpolated at the Lagrangian departure points along characteristics. Both fixes were introduced additively in a dedicated corrected module while preserving the baseline implementation intact for audit comparison.
+
+Table~\ref{tab:audit} summarizes the corrected ten-cycle simulations. Maximum linear solver residuals remained at the $10^{-10}$ stopping threshold, and global relative mass conservation errors stayed between $9.44\times10^{-8}$ and $7.46\times10^{-7}$. Corrected minimum total water depth $H_{\min}$ ranged from $0.072664\,\mathrm{m}$ to $0.075859\,\mathrm{m}$, strictly bounded away from dry-bed collapse.
+
+\begin{table}[htbp]
+\centering
+\caption{Key diagnostic indicators for the corrected ten-cycle simulations following the methodological audit.}
+\label{tab:audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Configuration & $H_{\min}$ (m) & $H_{\max}$ (m) & Linear residual & Relative mass error\\
+\midrule
+Coarse, $\Delta t=60$ s & 0.072664 & 5.434578 & $1.00\times10^{-10}$ & $2.01\times10^{-7}$\\
+Coarse, $\Delta t=360$ s & 0.073102 & 5.418887 & $9.99\times10^{-11}$ & $9.44\times10^{-8}$\\
+Fine, $\Delta t=60$ s & 0.075859 & 5.433344 & $1.00\times10^{-10}$ & $7.46\times10^{-7}$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Direct comparison between the baseline and corrected runs revealed shifts in global minimum water depth below $0.8\,\mathrm{mm}$ across all three regimes. Furthermore, maximum point-by-point state differences between $108\,\mathrm{h}$ and $120\,\mathrm{h}$ in the corrected runs fell to the order of $10^{-12}$ to $10^{-11}$ across $\eta$, $u$, and $v$, confirming tight periodic equilibrium over the final $M_2$ cycle. Figure~\ref{fig:audit-main} compares the $H_{\min}(t)$ trajectories before and after the audit; spatiotemporal diagnostics and cumulative local mass-budget analyses are detailed in the \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} section of the project website.
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{%
+  \includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}%
+}
+\caption{Temporal evolution of minimum total water depth comparing baseline and audited implementations across all three configurations. The corrections shift the global minimum by less than $0.8\,\mathrm{mm}$ while restoring strict methodological consistency. Source: author's notebook output.}
+\label{fig:audit-main}
+\end{figure}
+
+\subsection{Complementary Computational Experiments}
+
+In the complementary JAX CPU study, per-step execution times decreased from $0.00665\,\mathrm{s}$ (NumPy) to $0.00136\,\mathrm{s}$ (JAX) on the coarse grid and from $0.07978\,\mathrm{s}$ to $0.01466\,\mathrm{s}$ on the fine grid, corresponding to speedups of $4.90\times$ and $5.44\times$, respectively. A subsequent spatial mesh-refinement study across nested grids did not exhibit monotonic error reduction across all hydrodynamic variables simultaneously—attributable to the discontinuous $10{:}1$ channel--shelf bathymetry step—and therefore does not support claiming an asymptotic global spatial convergence order. These supplementary experiments are documented in detail in the \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/07_results_discussion.html}{Complementary Computational Experiments} section of the companion website and do not alter the primary conclusions centered on the sparse linear systems and audited NumPy simulations.
+
+\FloatBarrier
