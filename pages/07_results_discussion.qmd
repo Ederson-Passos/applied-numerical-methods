@@ -62,6 +62,43 @@ Across these four grids ($800 \to 115\,200$ cells), empirical log-log regression
 ![Transient spatial refinement differences at t = 1.5 h and 3.0 h.](../docs/computational_work/figures/results/stage7_spatial_convergence.png)
 :::
 
+## Interactive JAX CPU Scalability Explorer
+
+The charts below visualize the measured scaling benchmarks from [`assets/data/results.json`](../assets/data/results.json) (`jax_cpu_scalability`). NumPy timings for $240 \times 120$ and $480 \times 240$ were not executed in the notebook and are explicitly marked as unavailable.
+
+::: {.swe-viz-card}
+### 1. JAX CPU Time per Step vs. Problem Size ($N$)
+Log–log scaling across the four recorded meshes ($800$ to $115\,200$ cells, empirical slope $\approx 1.397$).
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive JAX scalability chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="jax-scalability"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. NumPy vs. JAX CPU (12-Step Warmed Benchmark)
+Direct comparison where both implementations were timed ($40\times 20$ and $120\times 60$), alongside JAX-only measurements on the larger meshes.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive NumPy vs. JAX chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="numpy-vs-jax"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 3. Primary State-Array Memory Footprint ($\eta, u, v$)
+Recorded `float64` memory footprint of the three primary hydrodynamic state arrays (excluding total XLA runtime/RSS overhead).
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive state-array memory chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="jax-memory"}
+:::
+:::
+
 ## Separating Numerical Evidence from Scientific Interpretation
 
 To maintain methodological rigor, Stage 8 (`Cells 331–335`) explicitly separates directly measured facts from analytical interpretations:

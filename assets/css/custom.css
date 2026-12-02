@@ -642,6 +642,94 @@ pre.sourceCode {
   margin-bottom: 0.65rem;
 }
 
+/* Stage 3 Interactive Visualization Containers */
+.swe-viz-card {
+  background-color: var(--swe-bg-surface);
+  border: 1px solid var(--swe-border-strong);
+  padding: 1rem 1.15rem;
+  margin: 1.5rem 0;
+}
+
+.swe-viz-card h3 {
+  margin-top: 0.2rem;
+  margin-bottom: 0.55rem;
+  font-size: 1.12rem;
+  color: var(--swe-navy);
+}
+
+.swe-viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.1rem;
+  margin: 0.75rem 0 0.9rem 0;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--swe-bg-subtle);
+  border: 1px solid var(--swe-border);
+  font-size: 0.89rem;
+}
+
+.swe-viz-controls label {
+  font-weight: 600;
+  color: var(--swe-ink-secondary);
+  margin: 0;
+}
+
+.swe-select {
+  background-color: var(--swe-bg-page);
+  color: var(--swe-ink-primary);
+  border: 1px solid var(--swe-border-strong);
+  border-radius: 2px;
+  padding: 0.32rem 0.6rem;
+  font-size: 0.88rem;
+  min-height: 2.1rem;
+}
+
+.swe-select:focus {
+  outline: 2px solid var(--swe-cerulean);
+  outline-offset: 1px;
+}
+
+.swe-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.swe-viz-status {
+  font-size: 0.86rem;
+  color: var(--swe-ink-muted);
+  padding: 0.5rem 0.65rem;
+  background-color: var(--swe-bg-page);
+  border: 1px dashed var(--swe-border-strong);
+  margin-bottom: 0.6rem;
+}
+
+.swe-viz-status.is-error {
+  color: var(--swe-terracotta);
+  border-color: var(--swe-terracotta);
+}
+
+.swe-chart-canvas {
+  width: 100%;
+  min-height: 360px;
+}
+
+@media (max-width: 768px) {
+  .swe-chart-canvas {
+    min-height: 310px;
+  }
+  .swe-viz-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .swe-select {
+    width: 100%;
+  }
+}
+
 /* Footer */
 footer.footer {
   background-color: var(--swe-bg-surface);

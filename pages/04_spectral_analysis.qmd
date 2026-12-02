@@ -94,3 +94,51 @@ When $\Delta x$ and $\Delta t$ are refined simultaneously so that $C_r = 8$ rema
 | $120 \times 60$ | $7\,200$ | $50.0$ | $57.114$ | $1.001758$ | $498.015375$ | **$497.141590$** |
 
 Unlike pure Poisson equations (where $\kappa_2 \propto \Delta x^{-2}$ diverges unboundedly), holding $C_r$ fixed keeps $c_x = g\Delta t^2/\Delta x^2$ constant; $\kappa_2(A)$ grows only moderately (`416.95` $\to$ `497.14`) as finer cells better resolve the highest oscillatory mode inside the $300\ \mathrm{m}$ channel and $\lambda_{\min}$ approaches the unit identity bound. Conversely, when $\Delta t = 60\ \mathrm{s}$ is held fixed while refining $\Delta x: 150\ \mathrm{m} \to 50\ \mathrm{m}$ (our hydrodynamic setup), $C_r$ triples and $\kappa_2(A)$ jumps tenfold from **$52.72$** to **$548.46$**.
+
+## Interactive Spectral Exploration
+
+The interactive charts below consume the verbatim experimental outputs stored in [`assets/data/results.json`](../assets/data/results.json) (`spectral_sensitivity_courant_bathymetry`, `spectral_mesh_refinement_fixed_cr8`, and `spectral_summary`). Complete $800$- and $7\,200$-eigenvalue vectors are represented by the static spectral density and ECDF figures above.
+
+::: {.swe-viz-card}
+### 1. Condition Number $\kappa_2(A)$ vs. Courant Number $C_r$
+Select a bathymetric configuration to inspect how $\kappa_2(A)$ scales across $C_r \in \{2, 8, 20\}$ on the $40 \times 20$ grid. Hover over points for $\Delta t$, $\lambda_{\min}$, $\lambda_{\max}$, and $\kappa_2(A)$.
+
+::: {.swe-viz-controls}
+<label for="swe-bathy-select">Bathymetry:</label>
+<select id="swe-bathy-select" class="swe-select" aria-label="Select bathymetric configuration">
+  <option value="all">All three configurations</option>
+  <option value="Uniform (0.5 m)">Uniform (0.5 m)</option>
+  <option value="Uniform (5.0 m)">Uniform (5.0 m)</option>
+  <option value="Heterogeneous channel">Heterogeneous channel (5.0 / 0.5 m)</option>
+</select>
+<label class="swe-checkbox-label"><input type="checkbox" id="swe-bathy-log" checked> Logarithmic vertical axis</label>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive spectral sensitivity chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-sensitivity"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. Mesh Refinement at Fixed $C_r = 8$
+Evolution of $\kappa_2(A)$ across the three measured heterogeneous channel grids ($40\times 20$, $80\times 40$, and $120\times 60$) when $\Delta t / \Delta x$ is held constant.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive mesh refinement chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-refinement"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 3. Coarse vs. Fine Spectral Summary (Dimensionless)
+Grouped comparison of $\lambda_{\min}(A)$, $\lambda_{\max}(A)$, $\kappa_2(A)$, and Jacobi-preconditioned $\kappa_2(D^{-1/2}AD^{-1/2})$ on the $40\times 20$ and $120\times 60$ reference operators.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive spectral summary chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-summary"}
+:::
+:::

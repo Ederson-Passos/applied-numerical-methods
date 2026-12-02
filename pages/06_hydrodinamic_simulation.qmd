@@ -88,3 +88,49 @@ Five automated unit checks (`Tests A–E`, `Cell 291`) verify both corrections, 
 Because both methodological corrections shift $H_{\min}$ by less than **$0.8\ \mathrm{mm}$** across all three configurations while preserving machine-precision periodicity ($\sim 10^{-13}$–$10^{-12}\ \mathrm{m}$) and conservation ($\le 7.46\times 10^{-7}$), the audit demonstrates conclusively that $H_{\min} \approx 0.076\ \mathrm{m}$ is an intrinsic hydrodynamic feature of the coupled channel–shelf resonance rather than an implementation bug.
 
 ![Direct comparison of minimum water depth evolution H_min(t) between baseline and audited corrected formulations across all three 120 h configurations.](../docs/computational_work/figures/results/casulli_stage58_baseline_vs_corrected_hmin.png)
+
+## Interactive Hydrodynamic Audit Diagnostics
+
+Explore the summary metrics from [`assets/data/results.json`](../assets/data/results.json) (`hydrodynamic_120h_audited`) across the three 10-cycle ($120\ \mathrm{h}$) configurations. Full 7,200-step time series remain represented by the static plots and 3D cycle viewer above.
+
+::: {.swe-viz-card}
+### 1. Minimum Total Depth: Baseline vs. Corrected Formulation
+Select a simulation configuration to compare $H_{\min}$ before and after the Stage 5.7 audit (hover for the exact difference in millimeters).
+
+::: {.swe-viz-controls}
+<label for="swe-hydro-config-select">Configuration:</label>
+<select id="swe-hydro-config-select" class="swe-select" aria-label="Select 120h simulation configuration">
+  <option value="all">All three configurations</option>
+  <option value="Coarse (40x20, dt=60 s, tau=30 s)">Coarse (40×20, Δt = 60 s, τ = 30 s)</option>
+  <option value="Coarse (40x20, dt=360 s, tau=30 s)">Coarse (40×20, Δt = 360 s, τ = 30 s)</option>
+  <option value="Fine (120x60, dt=60 s, tau=15 s)">Fine (120×60, Δt = 60 s, τ = 15 s)</option>
+</select>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive minimum-depth comparison…
+:::
+::: {.swe-chart-canvas data-swe-chart="hydro-hmin"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. Conservation, Continuity, and Periodicity Diagnostics
+Select a diagnostic metric to inspect its magnitude across the three audited configurations on its own physical scale.
+
+::: {.swe-viz-controls}
+<label for="swe-hydro-diag-select">Diagnostic metric:</label>
+<select id="swe-hydro-diag-select" class="swe-select" aria-label="Select hydrodynamic diagnostic metric">
+  <option value="rel_mass_error">Relative global mass balance error (dimensionless)</option>
+  <option value="max_continuity_residual_m">Maximum local continuity residual (m)</option>
+  <option value="rel_linear_residual">Linear solver relative residual (dimensionless)</option>
+  <option value="periodicity_eta_120_vs_108_m">10th-cycle periodicity max |η(120 h) − η(108 h)| (m)</option>
+</select>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive hydrodynamic diagnostic chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="hydro-diagnostics"}
+:::
+:::
