@@ -1,0 +1,34 @@
+---
+title: "8. Reprodutibilidade e Referências"
+subtitle: "Estrutura do Repositório, Mapeamento dos Notebooks, Ambiente Python, Testes e Bibliografia"
+---
+
+[Proveniência no notebook: Etapas 0–8 (`Células 0–335`) · `requirements.txt` · `docs/computational_work/`]{.notebook-provenance}
+
+## Artefatos Principais e Acesso Direto
+
+- **Notebook Computacional em Português (`implementation.pt-BR.ipynb`):** [`Abrir no GitHub`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.pt-BR.ipynb)
+- **Notebook Computacional em Inglês (`implementation.en.ipynb`):** [`Abrir no GitHub`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb)
+- **Apresentação do Seminário (somente em português):** [Abrir apresentação HTML independente](../../docs/computational_work/apresentacao_casulli_1990.html){target="_blank"}
+- **Manuscrito Compilado em Português (PDF):** [Abrir PDF (`docs/manuscript/pt-BR/main.pdf`)](../../docs/manuscript/pt-BR/main.pdf){target="_blank"}
+- **Manuscrito Compilado em Inglês (PDF):** [Abrir PDF (`docs/manuscript/en/main.pdf`)](../../docs/manuscript/en/main.pdf){target="_blank"}
+- **Dados Estruturados (`results.json`):** [Inspecionar `assets/data/results.json`](../../assets/data/results.json){target="_blank"}
+
+## Ambiente Python, Testes e Precaução de Execução
+
+Experimentos executados em **Python 3.11.9** (`float64`) com dependências fixadas em [`requirements.txt`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/requirements.txt) (`numpy==2.4.6`, `scipy==1.17.1`, `matplotlib==3.11.1`, `pillow==12.3.0`), além de `pandas` e `jax` (`0.10.2`) nos notebooks. Os módulos de teste unitário residem em `docs/computational_work/scripts/tests/`.
+
+::: {.callout-warning}
+## Precaução de Tempo de Execução
+Evite executar *"Run All"* de forma desassistida nos notebooks, pois as decomposições espectrais densas ($7200\times 7200$), varreduras de parâmetros e integrações de $120\ \mathrm{h}$ demandam vários minutos. Todas as saídas numéricas e figuras já estão salvas para inspeção direta.
+:::
+
+## Referências Principais
+
+1. **Casulli, V. (1990).** Semi-implicit finite difference methods for the two-dimensional shallow water equations. *Journal of Computational Physics*, 86(1), 56–74.
+2. **Casulli, V. (1987).** Eulerian–Lagrangian methods for hyperbolic and convection-dominated parabolic problems. Pineridge Press.
+3. **Casulli, V., & Cheng, R. T. (1990).** Stability analysis of Eulerian–Lagrangian methods for the one-dimensional shallow-water equations. *Applied Mathematical Modelling*, 14(3), 122–131.
+4. **Atkinson, K., & Han, W. (2009).** *Theoretical Numerical Analysis: A Functional Analysis Framework*. Springer.
+5. **Evans, L. C. (2010).** *Partial Differential Equations*. American Mathematical Society.
+6. **Saad, Y. (2003).** *Iterative Methods for Sparse Linear Systems*. SIAM.
+7. **Konzen, P. H. A. (2026).** *Matemática numérica III: notas de aula*.

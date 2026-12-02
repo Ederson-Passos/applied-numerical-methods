@@ -1,0 +1,60 @@
+---
+title: "1. Modelo Matemático"
+subtitle: "Equações Bidimensionais de Águas Rasas, Estrutura Hiperbólica e Bacia Canal–Plataforma"
+---
+
+[Proveniência no notebook: Etapa 0 (`Célula 1`) e Etapa 1 (`Células 3–11`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Aproximação Hidrostática e Equações Governantes
+
+As Equações Bidimensionais de Águas Rasas (2D SWE) governam escoamentos de superfície livre de um fluido incompressível sempre que o comprimento de onda horizontal característico $L$ supera amplamente a profundidade da coluna d'água $H$ ($H / L \ll 1$). Sob essa hipótese hidrostática, as velocidades horizontais são representadas por suas médias na vertical $u(x, y, t)$ e $v(x, y, t)$.
+
+Seguindo **Casulli (1990)** e as Etapas 0–1 de [`implementation.pt-BR.ipynb`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.pt-BR.ipynb), onde a elevação da superfície livre é denotada por $z(x, y, t)$ ou $\eta(x, y, t)$, as equações de quantidade de movimento e continuidade em $(x, y) \in \Omega$, $t \ge 0$, são:
+
+$$
+\begin{aligned}
+\frac{\partial u}{\partial t} + u \frac{\partial u}{\partial x} + v \frac{\partial u}{\partial y} &= -g \frac{\partial \eta}{\partial x} - \gamma u + \tau_x, \\[6pt]
+\frac{\partial v}{\partial t} + u \frac{\partial v}{\partial x} + v \frac{\partial v}{\partial y} &= -g \frac{\partial \eta}{\partial y} - \gamma v + \tau_y, \\[6pt]
+\frac{\partial \eta}{\partial t} + \frac{\partial (Hu)}{\partial x} + \frac{\partial (Hv)}{\partial y} &= 0,
+\end{aligned}
+$$
+
+com profundidade total $H(x, y, t) = h(x, y) + \eta(x, y, t) > 0$, aceleração da gravidade $g = 9{,}81\ \mathrm{m/s^2}$, tensões de vento nulas ($\tau_x = \tau_y = 0$) e coeficiente quadrático de atrito de fundo de Chézy ($C_z = 80\ \mathrm{m^{1/2}/s}$):
+
+$$
+\gamma = \frac{g \sqrt{u^2 + v^2}}{C_z^2 H}.
+$$
+
+![Domínio físico, escalas geométricas, batimetria h(x, y), elevação da superfície livre η(x, y, t) e profundidade total H = h + η.](../../docs/computational_work/figures/swe_physical_domain.png)
+
+## Estrutura Hiperbólica e Cone Característico
+
+Na forma hiperbólica de primeira ordem $\partial_t W + A(W)\partial_x W + B(W)\partial_y W = D(W)$ com $W = [\eta, u, v]^\top$, a condição $\det(qI + rA + sB) = 0$ fatora-se em $(q + ur + vs)\bigl[(q + ur + vs)^2 - gH(r^2 + s^2)\bigr] = 0$, separando a advecção lenta do fluido ($\mathbf{u}$) das ondas rápidas de gravidade superficial com celeridade $c = \sqrt{gH}$.
+
+![Cone característico no espaço-tempo separando a advecção lenta do fluido da propagação rápida de ondas de gravidade superficial.](../../docs/computational_work/figures/swe_characteristic_cone.png)
+
+## Domínio Físico, Batimetria e Condições de Contorno
+
+- **Domínio:** bacia retangular $\Omega = [0, 6000] \times [0, 3000]\ \mathrm{m^2}$ com canal central $\Omega_{\mathrm{canal}} = [0, 6000] \times [1350, 1650]\ \mathrm{m^2}$:
+
+$$
+h(x, y) =
+\begin{cases}
+5{,}0\ \mathrm{m}, & (x, y) \in \Omega_{\mathrm{canal}}, \\[4pt]
+0{,}5\ \mathrm{m}, & (x, y) \in \Omega \setminus \Omega_{\mathrm{canal}}.
+\end{cases}
+$$
+
+- **Condição inicial ($t = 0$):** fluido em repouso ($u = v = \eta = 0$).
+- **Fronteira aberta oeste ($\Gamma_{\mathrm{open}} = \{0\} \times [1350, 1650]\ \mathrm{m}$):** maré semidiurna $M_2$ com $A = 0{,}4\ \mathrm{m}$ e $T = 12\ \mathrm{h}$ ($43\,200\ \mathrm{s}$), $\eta_b(t) = A\sin(2\pi t / T)$.
+- **Paredes sólidas impermeáveis ($\Gamma_{\mathrm{closed}}$):** $\mathbf{u} \cdot \mathbf{n} = 0$.
+
+![Relevo batimétrico na malha fina (120 × 60 células, Δx = Δy = 50 m) e seção transversal do canal de 5,0 m entre plataformas de 0,5 m.](../../docs/computational_work/figures/swe_bathymetry_fine.png)
+
+| Parâmetro / Atributo de Discretização | Símbolo | Valor Documentado |
+| :--- | :---: | :--- |
+| Comprimento e largura da bacia | $L_x, L_y$ | $6000\ \mathrm{m}, 3000\ \mathrm{m}$ |
+| Batimetria (canal / plataforma / face de interface) | $h_{\mathrm{ch}}, h_{\mathrm{sh}}, h_v$ | $5{,}0\ \mathrm{m}, 0{,}5\ \mathrm{m}, 2{,}75\ \mathrm{m}$ |
+| Gravidade e coeficiente de Chézy | $g, C_z$ | $9{,}81\ \mathrm{m/s^2}, 80\ \mathrm{m^{1/2}/s}$ |
+| Amplitude e período da maré $M_2$ | $A, T$ | $0{,}4\ \mathrm{m}, 12\ \mathrm{h}\ (43\,200\ \mathrm{s})$ |
+| **Malha grossa / Malha fina** | $N_x \times N_y$ | $40 \times 20$ ($N = 800$) / $120 \times 60$ ($N = 7\,200$) |

@@ -1,0 +1,60 @@
+\documentclass[12pt,a4paper]{article}
+
+% Estrutura e idioma do template do professor
+\usepackage[brazilian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Matemática
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+
+% Figuras, tabelas e citações
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{natbib}
+
+% Hiperlinks discretos; preserva o padrão visual sóbrio
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\graphicspath{{../../computational_work/figures/results/}{../../computational_work/figures/results/matrices/}{../../computational_work/figures/}}
+\captionsetup{font=small,labelfont=bf}
+
+% Notação
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\Htot}{H}
+\newcommand{\Hmin}{H_{\min}}
+\newcommand{\pcg}{\mathrm{PCG}}
+\newcommand{\cg}{\mathrm{CG}}
+
+\begin{document}
+
+\title{Sistemas lineares na formulação semi-implícita de Casulli\\para equações bidimensionais de águas rasas}
+\author{Éderson Passos Silva\\
+    {\small Universidade Federal do Rio Grande do Sul}\\
+    {\small Programa de Pós-Graduação em Matemática Aplicada (PPGMap)}\\
+    {\small Métodos Numéricos Aplicados --- Prof. Dr. Pedro H. A. Konzen}}
+\date{01 de dezembro de 2026}
+\maketitle
+\renewcommand{\abstractname}{Resumo}
+
+\input{sections/00_abstract.tex}
+\input{sections/01_introduction.tex}
+\input{sections/02_methods.tex}
+\input{sections/03_results.tex}
+\input{sections/04_conclusions.tex}
+
+% O manuscrito encerra-se nas referências; não há apêndices nesta versão.
+\clearpage
+\bibliographystyle{alpha}
+\bibliography{references}
+
+\end{document}

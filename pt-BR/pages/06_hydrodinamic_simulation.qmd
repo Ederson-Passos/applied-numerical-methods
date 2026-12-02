@@ -1,0 +1,71 @@
+---
+title: "6. Simulação Hidrodinâmica"
+subtitle: "Integração em Dez Ciclos M₂, Diagnóstico de Profundidade Mínima e Auditoria da Etapa 5.7"
+---
+
+[Proveniência no notebook: Etapa 5 (`Células 252–312`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Configurações de 10 Ciclos $M_2$ ($120\ \mathrm{h}$) e Visualização 3D
+
+Três simulações de $120\ \mathrm{h}$ com `PCG-Jacobi` (`tol = 1e-10`) testam estabilidade e conservação: Grossa ($\Delta t = 60\ \mathrm{s}$, $7\,200$ passos), Grossa ($\Delta t = 360\ \mathrm{s}$, $1\,200$ passos, $C_r \approx 23{,}8$ no canal) e Fina ($\Delta t = 60\ \mathrm{s}$, $7\,200$ passos).
+
+::: {.hydro-viewer-panel data-hydro-viewer="stage5"}
+::: {.hydro-viewer-controls}
+::: {.hydro-viewer-tabs role="group" aria-label="Seletor de visualização do 10º ciclo M2"}
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.">Preamar (PNG · 1,26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar (t = 116,97 h): drenagem em direção à boca oeste com mínimo local H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG · 1,19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D de 73 quadros do 10º ciclo M2 (108 a 120 h)" data-hydro-caption="Animação completa do 10º ciclo M2 (108–120 h, 73 quadros) na malha fina auditada 120 × 60.">Carregar Animação 3D (GIF · 9,95 MiB)</button>
+:::
+[Link direto para o GIF original (`9,95 MiB`)](../../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+:::
+
+![Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.](../../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+
+<div class="figure-caption" data-hydro-stage-caption="true">Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.</div>
+:::
+
+## Auditoria Metodológica da Etapa 5.7 (Baseline vs. Corrigida)
+
+A Seção 5.7 (`Células 287–309`) introduz duas correções aditivas alinhadas a Casulli (1990): (i) separação temporal na boca oeste usando $H_{\mathrm{west}}^n = h_{\mathrm{west}} + \eta_b^n$ no coeficiente explícito e $\eta_b^{n+1}$ apenas no termo de Dirichlet futuro; e (ii) avaliação do atrito de Chézy $\gamma^n$ nos pontos de partida do ELM $(x_d, y_d)$. As diferenças em $H_{\min}$ ficam abaixo de $0{,}8\ \mathrm{mm}$, confirmando a origem hidrodinâmica do mínimo local.
+
+![Comparação de H_min(t) entre a formulação baseline e a corrigida nas três configurações de 120 h.](../../docs/computational_work/figures/results/casulli_stage58_baseline_vs_corrected_hmin.png)
+
+## Diagnósticos Interativos da Auditoria Hidrodinâmica
+
+::: {.swe-viz-card}
+### 1. Profundidade Mínima: Baseline vs. Corrigida
+::: {.swe-viz-controls}
+<label for="swe-hydro-config-select">Configuração:</label>
+<select id="swe-hydro-config-select" class="swe-select" aria-label="Selecionar configuração da simulação de 120 h">
+  <option value="all">Todas as três configurações</option>
+  <option value="Coarse (40x20, dt=60 s, tau=30 s)">Grossa (40×20, Δt = 60 s, τ = 30 s)</option>
+  <option value="Coarse (40x20, dt=360 s, tau=30 s)">Grossa (40×20, Δt = 360 s, τ = 30 s)</option>
+  <option value="Fine (120x60, dt=60 s, tau=15 s)">Fina (120×60, Δt = 60 s, τ = 15 s)</option>
+</select>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando comparação interativa de profundidade mínima…
+:::
+::: {.swe-chart-canvas data-swe-chart="hydro-hmin"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. Conservação, Continuidade e Periodicidade
+::: {.swe-viz-controls}
+<label for="swe-hydro-diag-select">Métrica diagnóstica:</label>
+<select id="swe-hydro-diag-select" class="swe-select" aria-label="Selecionar métrica diagnóstica">
+  <option value="rel_mass_error">Erro relativo global de massa (adimensional)</option>
+  <option value="max_continuity_residual_m">Resíduo máximo local de continuidade (m)</option>
+  <option value="rel_linear_residual">Resíduo relativo do sistema linear (adimensional)</option>
+  <option value="periodicity_eta_120_vs_108_m">Periodicidade no 10º ciclo max |η(120 h) − η(108 h)| (m)</option>
+</select>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de diagnósticos…
+:::
+::: {.swe-chart-canvas data-swe-chart="hydro-diagnostics"}
+:::
+:::

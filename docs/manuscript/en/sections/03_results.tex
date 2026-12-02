@@ -1,0 +1,54 @@
+\section{Results and Discussion}
+
+\subsection{Spectral Properties and Iterative Solvers}
+Dense `eigvalsh` spectra yield $\lambda_{\min}=1.001952$, $\lambda_{\max}=52.819746$, $\kappa_2(A)=52.716864$ on the coarse grid ($99.39\%$ zeros) and $\lambda_{\min}=1.001940$, $\lambda_{\max}=549.520284$, $\kappa_2(A)=548.456405$ on the fine grid ($99.93\%$ zeros), as shown in Figures~\ref{fig:en-spec-c}--\ref{fig:en-spec-f}. Matrix-free Power, Inverse Power with inner CG, and reorthogonalized Lanczos ($m\le480$) recover these extrema accurately.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
+}
+\caption{Coarse $40\times20$.}\label{fig:en-spec-c}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
+}
+\caption{Fine $120\times60$.}\label{fig:en-spec-f}
+\end{subfigure}
+\caption{Complete eigenvalue spectra of the reference pentadiagonal operators.}
+\end{figure}
+
+Table~\ref{tab:en-solvers} and Figure~\ref{fig:en-bench} summarize the controlled solver benchmark ($\mathrm{tol}=10^{-10}$). Although `PCG-SSOR` requires the fewest iterations ($19$ and $38$), `PCG-Jacobi` achieves the lowest median wall-clock time ($0.001831\,\mathrm{s}$ and $0.013955\,\mathrm{s}$) because elementwise diagonal scaling vectorizes in NumPy whereas sequential SSOR sweeps do not.
+
+\begin{table}[htbp]
+\centering
+\caption{Final solver benchmark: iteration counts and median wall-clock times.}
+\label{tab:en-solvers}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Coarse ($N=800$)} & \multicolumn{2}{c}{Fine ($N=7200$)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & Iterations & Time (s) & Iterations & Time (s)\\
+\midrule
+CG & 75 & 0.002910 & 229 & 0.019725\\
+PCG-Jacobi & 56 & 0.001831 & 155 & 0.013955\\
+PCG-SSOR & 19 & 0.032559 & 38 & 0.521316\\
+ADI (batched Thomas) & 37 & 0.028108 & 111 & 0.248062\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
+  \includegraphics[width=0.92\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
+}
+\caption{Iterative solver comparison: iteration counts vs.\ median wall-clock time.}
+\label{fig:en-bench}
+\end{figure}
+
+\subsection{Audited Hydrodynamic Simulations and JAX CPU Scaling}
+Ten-cycle ($120\,\mathrm{h}$) audited integrations achieve relative mass errors $\le 7.46\times10^{-7}$, periodic differences $\max|\eta(120)-\eta(108)|\le 2.08\times10^{-12}\,\mathrm{m}$, and $H_{\min}=0.072664\,\mathrm{m}$ (coarse $\Delta t=60\,\mathrm{s}$), $0.073102\,\mathrm{m}$ (coarse $\Delta t=360\,\mathrm{s}$), and $0.075859\,\mathrm{m}$ (fine $\Delta t=60\,\mathrm{s}$). Complementary JAX CPU (`0.10.2`, `float64`) runs match NumPy within $10^{-12}\text{--}10^{-11}$ with `4.90x` and `5.44x` 12-step speedups (`1.397` scaling exponent up to $480\times240$); GPU acceleration was not evaluated due to WSL CUDA storage limits. See \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} and \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/07_results_discussion.html}{Results and Discussion}.

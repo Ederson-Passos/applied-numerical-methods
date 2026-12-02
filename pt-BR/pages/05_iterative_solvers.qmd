@@ -1,0 +1,54 @@
+---
+title: "5. Solucionadores Iterativos e Precondicionamento"
+subtitle: "Métodos de Krylov, Precondicionadores, ADI com Thomas em Lote e Complexidade Iteração vs. Tempo"
+---
+
+[Proveniência no notebook: Etapas 4.6–4.9 (`Células 191–251`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Famílias de Solucionadores Avaliadas
+
+Sob tolerância relativa $\lVert \mathbf{r}_m \rVert_2 / \lVert \mathbf{b} \rVert_2 \le 10^{-10}$, comparam-se quatro estratégias: `CG`, `PCG-Jacobi` ($M_J = \mathrm{diag}(A) = a_P$, reduzindo $\kappa_2$ em $42{,}2\%$ na grossa e $45{,}4\%$ na fina), `PCG-SSOR` e `ADI` com algoritmo de Thomas vetorizado em lote (aceleração de `4.88x` na grossa e `9.48x` na fina a $p=1{,}0$ com discrepância `0.000e+00`).
+
+| Solucionador (`Célula 246`) | Iter. Grossa ($N=800$) | Tempo Grossa (s) | Resíduo Grossa | Iter. Fina ($N=7200$) | Tempo Fina (s) | Resíduo Fina |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CG** | $75$ | $0{,}002910$ | $6{,}891\times 10^{-11}$ | $229$ | $0{,}019725$ | $9{,}055\times 10^{-11}$ |
+| **PCG-Jacobi** | $56$ | **$0{,}001831$** | $9{,}472\times 10^{-11}$ | $155$ | **$0{,}013955$** | $8{,}675\times 10^{-11}$ |
+| **PCG-SSOR** | **$19$** | $0{,}032559$ | $6{,}136\times 10^{-11}$ | **$38$** | $0{,}521316$ | $6{,}049\times 10^{-11}$ |
+| **ADI (Thomas em lote)** | $37$ | $0{,}028108$ | $5{,}599\times 10^{-11}$ | $111$ | $0{,}248062$ | $9{,}654\times 10^{-11}$ |
+
+Como $T_{\mathrm{total}} \approx N_{\mathrm{iter}} \times T_{\mathrm{iter}}$, o menor número de iterações não implica menor tempo *wall-clock*: as varreduras triangulares sequenciais do `PCG-SSOR` tornam cada iteração muito mais cara em NumPy do que a divisão vetorizada elemento a elemento do `PCG-Jacobi`.
+
+![Benchmark final dos solucionadores nas malhas grossa e fina contrastando contagem de iterações e tempo mediano.](../../docs/computational_work/figures/results/swe_final_solvers_benchmark_bars.png)
+
+## Explorador Interativo do Benchmark de Solucionadores
+
+::: {.swe-viz-card}
+::: {.swe-viz-controls}
+<label for="swe-solver-grid-select">Malha de referência:</label>
+<select id="swe-solver-grid-select" class="swe-select" aria-label="Selecionar malha de referência">
+  <option value="Fine (120x60)" selected>Malha fina (120 × 60, N = 7.200)</option>
+  <option value="Coarse (40x20)">Malha grossa (40 × 20, N = 800)</option>
+</select>
+:::
+
+### Comparação de Contagem de Iterações
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de iterações…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-iterations"}
+:::
+
+### Tempo Mediano de Execução (s)
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de tempo wall-clock…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-wallclock"}
+:::
+
+### Resíduos Relativos Finais vs. Tolerância ($\mathrm{tol} = 10^{-10}$)
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de resíduos…
+:::
+::: {.swe-chart-canvas data-swe-chart="solver-residuals"}
+:::
+:::

@@ -1,0 +1,29 @@
+---
+title: "2. Discretização Espacial e Temporal"
+subtitle: "Malha Escalonada, Operadores Conservativos, Advecção ELM e Identidade Discreta de Green"
+---
+
+[Proveniência no notebook: Etapa 2 (`Células 5–51`) e Etapa 5.2 (`Células 255–261`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Malha Escalonada e Indexação `[j, i]`
+
+Para evitar o desacoplamento *checkerboard* entre elevação e velocidade, adota-se a malha escalonada tipo C de Arakawa: $\eta_{i,j}$ e $h_{i,j}$ nos centros `(Ny, Nx)`, $u_{i+1/2,j}$ nas faces verticais `(Ny, Nx + 1)` e $v_{i,j+1/2}$ nas faces horizontais `(Ny + 1, Nx)`. Nas interfaces batimétricas $y = 1350\ \mathrm{m}$ e $1650\ \mathrm{m}$, a profundidade da face recebe a média aritmética $h_v = (5{,}0 + 0{,}5)/2 = 2{,}75\ \mathrm{m}$ (`Células 14, 105`).
+
+![Arranjo escalonado das variáveis frente ao ponto cego de malhas colocalizadas.](../../docs/computational_work/figures/swe_staggered_grid.png)
+
+## Operadores Gradiente, Divergência e Contorno
+
+Para faces internas, $(G_x\eta)_{i+1/2,j} = (\eta_{i+1,j}-\eta_{i,j})/\Delta x$ e $(G_y\eta)_{i,j+1/2} = (\eta_{i,j+1}-\eta_{i,j})/\Delta y$; nos centros, $(D\mathbf{q})_{i,j} = (q^x_{i+1/2,j}-q^x_{i-1/2,j})/\Delta x + (q^y_{i,j+1/2}-q^y_{i,j-1/2})/\Delta y$. Na boca oeste aberta ($x_{1/2} = 0$), o gradiente normal usa a meia-célula $\Delta x / 2$: $(G_x\eta)_{1/2,j}^{k+1} = 2(\eta_{0,j}^{k+1} - \eta_b^{k+1})/\Delta x$.
+
+![Mapa discreto de condições de contorno e sinal harmônico de maré M2 prescrito na entrada oeste.](../../docs/computational_work/figures/results/swe_tidal_boundary_forcing.png)
+
+## Método Euleriano–Lagrangiano (ELM) e Verificação Discreta
+
+O rastreamento característico com $M$ subpassos $\tau = \Delta t / M$ e interpolação bilinear (`bilinear_interpolate_regular_grid`, erro $8{,}882\times 10^{-16}$) garante estabilidade incondicional da advecção.
+
+| Teste de Verificação Discreta (`Células 21, 24, 50`) | Malha Grossa ($40 \times 20$) | Malha Fina ($120 \times 60$) |
+| :--- | :---: | :---: |
+| Erro máximo no gradiente linear ($\lVert G_x \eta - \partial_x \eta \rVert_\infty$) | $1{,}17\times 10^{-17}$ | $3{,}56\times 10^{-17}$ |
+| Erro máximo na divergência linear ($\lVert D\mathbf{q} - \nabla\cdot\mathbf{q} \rVert_\infty$) | $0{,}00\times 10^{0}$ | $0{,}00\times 10^{0}$ |
+| Identidade discreta de Green $\lvert \langle \eta, D\mathbf{q}\rangle + \langle G\eta, \mathbf{q}\rangle \rvert$ | $0{,}0$ | $0{,}0$ |
+| Erro global de conservação com boca oeste aberta | $3{,}126\times 10^{-12}$ | $5{,}684\times 10^{-13}$ |

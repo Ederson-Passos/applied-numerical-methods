@@ -1,0 +1,106 @@
+---
+title: "8. Reproducibility and References"
+subtitle: "Repository Architecture, Notebook Navigation, Software Environment, Test Suites, and Bibliography"
+---
+
+[Notebook provenance: Stages 0–8 (`Cells 0–335`) · `requirements.txt` · `docs/computational_work/`]{.notebook-provenance}
+
+## Repository Structure
+
+All computational implementations, verification modules, generated figures, manuscript sources, and website pages coexist within a single preserved directory hierarchy:
+
+```text
+applied-numerical-methods/
+├── _quarto.yml                                    # Quarto scientific website configuration
+├── index.qmd                                      # Portal homepage
+├── pages/                                         # Scientific documentation sections (01–08)
+├── assets/
+│   ├── css/custom.css                             # Academic visual identity stylesheet
+│   ├── js/interactions.js                         # Progressive enhancements & Stage 3 data hook
+│   └── data/results.json                          # Verbatim cell-attributed notebook metrics
+├── .github/workflows/publish-site.yml             # Static GitHub Pages CI/CD pipeline
+├── README.md                                      # Technical repository overview
+├── requirements.txt                               # Pinned Python environment dependencies
+└── docs/
+    ├── Additional References/                     # Numerical analysis & linear algebra textbooks
+    ├── Template/                                  # Course LaTeX template & bibliography
+    └── computational_work/
+        ├── main.tex / main.pdf                    # Final LaTeX manuscript & compiled PDF
+        ├── references.bib                         # BibTeX bibliography database
+        ├── apresentacao_casulli_1990.html         # Self-contained offline seminar presentation
+        ├── docs/                                  # Reference papers (Casulli 1990; Delestre et al. 2012)
+        ├── sections/                              # Modular LaTeX chapters & appendices (00–10)
+        ├── figures/                               # Conceptual schematics & results/ plots + 3D GIF
+        └── scripts/
+            ├── implementation.en.ipynb               # PRIMARY COMPUTATIONAL ARTIFACT (336 cells)
+            ├── generate_swe_*.py                  # Conceptual & methodological figure scripts
+            ├── analysis/                          # Tufte styling, spectral, solver & Stage 5 plotting
+            └── tests/                             # Staggered-grid & discrete conservation test suite
+```
+
+## Primary Artifacts and Direct Access
+
+- **Computational Notebook (`implementation.en.ipynb`):** [`https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb)
+- **Interactive Offline Seminar Presentation (`apresentacao_casulli_1990.html`):** [Open standalone HTML presentation](../../docs/computational_work/apresentacao_casulli_1990.html){target="_blank"} *(also inspectable on [GitHub](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/apresentacao_casulli_1990.html))*
+- **Compiled Final Manuscript (`main.pdf`):** [Open compiled PDF report](../../docs/manuscript/en/main.pdf){target="_blank"}
+- **Exported Summary Metrics (`results.json`):** [Inspect `assets/data/results.json`](../../assets/data/results.json){target="_blank"}
+
+### Notebook Section-to-Website Mapping
+
+Because GitHub renders `.ipynb` files inside an isolated iframe where URL `#hash` fragments do not reliably scroll to individual cells, use the exact Markdown heading and cell index below with GitHub's notebook outline menu:
+
+| Website Page | Notebook Stage & Cell Range | Exact Notebook Markdown Heading |
+| :--- | :--- | :--- |
+| [1. Mathematical Model](01_mathematical_model.qmd) | Stages 0–1 (`Cells 1–11`) | `Etapa 0 - Definição  do Problema e Benchmark` / `Etapa 1 - Formulação Matemática e Arquitetura` |
+| [2. Discretization](02_discretization.qmd) | Stage 2 (`Cells 5–51`), Stage 5.2 (`Cells 255–261`) | `Etapa 2 - Discretização Espacial e Temporal` |
+| [3. Linear Systems](03_linear_systems.qmd) | Stage 3 (`Cells 52–115`) | `Etapa 3 - Construção do Sistema Linear Pentadiagonal` |
+| [4. Spectral Analysis](04_spectral_analysis.qmd) | Stage 4.1–4.5 (`Cells 116–190`) | `Etapa 4 - Análise Espectral, Estudo e Implementação dos Solucionadores` |
+| [5. Iterative Solvers](05_iterative_solvers.qmd) | Stage 4.6–4.9 (`Cells 191–251`) | `4.6. Precondicionamento` through `4.9. Comparação final dos solucionadores` |
+| [6. Hydrodynamic Simulation](06_hydrodinamic_simulation.qmd) | Stage 5 (`Cells 252–312`) | `Etapa 5 - Reprodução numérica de Casulli` & `5.7. Auditoria e correção metodológica...` |
+| [7. Results & Discussion](07_results_discussion.qmd) | Stages 6–8 (`Cells 313–335`) | `Etapa 6 - Implementação em JAX`, `Etapa 7 - Escalabilidade computacional`, `Etapa 8 - Discussão dos resultados` |
+
+## Python Environment, Dependencies, and Automated Tests
+
+### Software Stack
+Experiments were executed in `float64` precision on **Python 3.11.9**. Core pinned dependencies in [`requirements.txt`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/requirements.txt) include:
+
+- `numpy==2.4.6` — primary array, stencil, solver, and dense `eigvalsh` stack;
+- `scipy==1.17.1` — scientific utilities;
+- `matplotlib==3.11.1`, `pillow==12.3.0`, `fonttools==4.63.0` — 2D/3D figure and 73-frame GIF generation;
+- `ipykernel==7.3.0`, `jupyter_client==8.9.1` — notebook kernel execution.
+
+Two additional libraries are imported inside `implementation.en.ipynb` beyond `requirements.txt`: `pandas` (observed `3.1.1`, used for tabular result formatting in Stages 4–8) and `jax` (`0.10.2` on CPU with `jax_enable_x64=True`, required only for complementary Stages 6–7).
+
+### Automated Verification Suites
+1. **Standalone unit test modules (`docs/computational_work/scripts/tests/`):**
+   - `test_linear_gradient.py` and `test_swe_gradients_implementation.py` — exactness of $G_x, G_y$ on linear elevation fields;
+   - `test_linear_divergence.py` and `test_swe_divergence_implementation.py` — exactness of conservative flux divergence $D\mathbf{q}$;
+   - `test_discrete_conservation.py` — telescoping discrete Green's identity and open-west flux balance;
+   - `test_boundary_conditions_map.py`, `test_velocity_boundary_conditions.py`, and `test_tidal_forcing.py` — impermeable wall masks and $M_2$ phase verification.
+2. **Embedded notebook verification gates:** operator symmetry and SPD positivity (`Cells 63, 86–87`), manufactured-solution CG recovery (`Cell 93`), first-step coupled conservation (`Cells 112–114`), batched vs. loop Thomas equivalence (`Cell 237`), bilinear ELM accuracy (`Cell 259`), and Stage 5.7 audit `Tests A–E` (`Cell 291`).
+
+::: {.callout-warning}
+## Execution Time Precaution
+Do **not** trigger an unattended "Run All" on `implementation.en.ipynb` unless full recomputation is intended. While individual operator and unit-test cells complete in milliseconds, full execution includes dense $7200 \times 7200$ symmetric eigendecomposition, multi-parameter SSOR/ADI sweeps, six 10-cycle ($120\ \mathrm{h}$) baseline and corrected NumPy integrations (~$208\ \mathrm{s}$ for the fine baseline run alone), Stage 6–7 JAX CPU compilation and $480 \times 240$ scaling runs ($>120\ \mathrm{s}$), and 73-frame 3D surface rendering. All numerical outputs and figures are already stored in the repository for direct inspection.
+:::
+
+### Data Organization Note for Stage 3 Interactive Visualizations
+[`assets/data/results.json`](../../assets/data/results.json) exports all verbatim scalar and tabular benchmarks directly stored in `implementation.en.ipynb` cells (`Cells 9–333`), with explicit cell-index provenance. Full high-dimensional arrays—specifically the complete $800$- and $7\,200$-eigenvalue vectors, per-iteration solver residual histories, and $7\,200$-step tidal time series—are currently persisted only as rendered PNG/SVG/PDF figures; Stage 3 interactive charts requiring full trajectories should add a lightweight read-only export script rather than fabricating intermediate points.
+
+## References
+
+1. **Casulli, V. (1990).** Semi-implicit finite difference methods for the two-dimensional shallow water equations. *Journal of Computational Physics*, 86(1), 56–74. DOI: [`10.1016/0021-9991(90)90091-E`](<https://doi.org/10.1016/0021-9991(90)90091-E>) · [Local PDF](../../docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf){target="_blank"}
+2. **Casulli, V. (1987).** Eulerian–Lagrangian methods for hyperbolic and convection-dominated parabolic problems. In *Computational Methods for Nonlinear Problems* (pp. 239–269). Pineridge Press.
+3. **Casulli, V., & Cheng, R. T. (1990).** Stability analysis of Eulerian–Lagrangian methods for the one-dimensional shallow-water equations. *Applied Mathematical Modelling*, 14(3), 122–131. DOI: [`10.1016/0307-904X(90)90045-7`](<https://doi.org/10.1016/0307-904X(90)90045-7>)
+4. **Casulli, V., & Cattani, E. (1994).** Stability, accuracy and efficiency of a semi-implicit method for three-dimensional shallow water flow. *Computers & Mathematics with Applications*, 27(4), 99–112. DOI: [`10.1016/0898-1221(94)90059-0`](https://doi.org/10.1016/0898-1221(94)90059-0)
+5. **Atkinson, K., & Han, W. (2009).** *Theoretical Numerical Analysis: A Functional Analysis Framework* (3rd ed., Chapter 6). Springer. DOI: [`10.1007/978-1-4419-0458-4`](https://doi.org/10.1007/978-1-4419-0458-4)
+6. **Evans, L. C. (2010).** *Partial Differential Equations* (2nd ed., Chapters 3 & 7). American Mathematical Society. DOI: [`10.1090/gsm/019`](https://doi.org/10.1090/gsm/019)
+7. **Horn, R. A., & Johnson, C. R.** *Matrix Analysis* (Chapter 1). Cambridge University Press.
+8. **Courant, R. (1963).** *Cálculo Diferencial e Integral* (Vol. 2, Chapter 5). Editora Globo, Porto Alegre.
+9. **Saad, Y. (2003).** *Iterative Methods for Sparse Linear Systems* (2nd ed.). SIAM.
+10. **Golub, G. H., & Van Loan, C. F.** *Matrix Computations*. Johns Hopkins University Press.
+11. **Trefethen, L. N., & Bau, D.** *Numerical Linear Algebra*. SIAM.
+12. **Benzi, M. (2002).** Preconditioning techniques for large linear systems: a survey. *Journal of Computational Physics*, 182(2), 418–477. DOI: [`10.1006/jcph.2002.7176`](https://doi.org/10.1006/jcph.2002.7176)
+13. **Delestre, O., Lucas, C., Ksinant, P.-A., Darboux, F., Laguerre, C., Vo, T.-N.-T., James, F., & Cordier, S. (2012).** SWASHES: a compilation of shallow water analytic solutions for hydraulic and environmental studies. *International Journal for Numerical Methods in Fluids*.
+14. **Konzen, P. H. A. (2026).** *Matemática numérica III: notas de aula*. Online: `https://notaspedrok.com.br/matematica_numerica_iii/`.
+15. **NumPy & JAX Official Documentation.** [`https://numpy.org/doc/stable/`](https://numpy.org/doc/stable/) and [`https://docs.jax.dev/`](https://docs.jax.dev/).

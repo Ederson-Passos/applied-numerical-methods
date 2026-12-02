@@ -1,0 +1,144 @@
+---
+title: "4. Spectral Analysis"
+subtitle: "Eigenvalue Distributions, Condition Numbers, Matrix-Free Krylov Estimators, and Parametric Sensitivity"
+---
+
+[Notebook provenance: Stage 4.1–4.5 (`Cells 116–190`) · `implementation.en.ipynb`]{.notebook-provenance}
+
+## Exact Reference Spectrum and Spectral Distribution
+
+For a symmetric positive-definite system $A\boldsymbol{\eta} = \boldsymbol{b}$, the asymptotic convergence rate of Conjugate Gradient is governed both by the Euclidean spectral condition number
+
+$$
+\kappa_2(A) = \frac{\lambda_{\max}(A)}{\lambda_{\min}(A)}
+$$
+
+and by the clustering and interior distribution of eigenvalues between $\lambda_{\min}$ and $\lambda_{\max}$. In Stage 4.1–4.3 (`Cells 119–138`), explicit dense matrices ($800 \times 800$ and $7200 \times 7200$, assembled at rest with $\Delta t = 60\ \mathrm{s}$) are diagonalized via LAPACK's divide-and-conquer symmetric eigensolver `numpy.linalg.eigvalsh` to establish an exact reference spectrum against which matrix-free estimators are benchmarked.
+
+::: {layout-ncol=2}
+![Complete ordered eigenvalue spectrum on the 40 × 20 coarse grid (N = 800, λ_min = 1.001952, λ_max = 52.819746).](../../docs/computational_work/figures/results/swe_full_spectrum_coarse.png)
+
+![Complete ordered eigenvalue spectrum on the 120 × 60 fine grid (N = 7200, λ_min = 1.001940, λ_max = 549.520284).](../../docs/computational_work/figures/results/swe_full_spectrum_fine.png)
+:::
+
+### Two-Regime Spectral Structure
+
+Both empirical cumulative distribution functions (ECDF) and spectral density histograms reveal a **bimodal / two-regime architecture** directly induced by the discontinuous channel–shelf bathymetry:
+
+1. **Dense low-eigenvalue shelf cluster ($\lambda \gtrsim 1$):** the vast majority of grid cells (`90%` of the basin area) lie on the $0.5\ \mathrm{m}$ shallow shelf where small conductance $K \propto 0.5\ \mathrm{m}$ keeps eigenvalues tightly clustered near unity.
+2. **Extended high-eigenvalue channel tail:** oscillatory modes concentrated inside the $5.0\ \mathrm{m}$ central channel ($K \propto 5.0\ \mathrm{m}$, ten times larger) populate a stretched upper spectral branch reaching $\lambda_{\max} \approx 1 + 8\,g h_{\mathrm{ch}}\Delta t^2 / \Delta x^2$ (`52.82` on coarse and `549.52` on fine).
+
+::: {layout-ncol=2}
+![Empirical cumulative distribution function (ECDF) of eigenvalues comparing coarse and fine operators.](../../docs/computational_work/figures/results/swe_spectral_ecdf.png)
+
+![Normalized spectral density highlighting the dense shelf mode cluster near λ = 1 and the high-energy channel tail.](../../docs/computational_work/figures/results/swe_spectral_density_normalized.png)
+:::
+
+## Matrix-Free Extreme Eigenvalue Estimators
+
+On large production meshes where dense $\mathcal{O}(N^3)$ diagonalization is prohibitive, extreme eigenvalues must be estimated purely from matrix-vector products $\mathbf{v} \mapsto A\mathbf{v}$. Stage 4.4 (`Cells 140–177`) implements and validates three matrix-free algorithms against `eigvalsh`:
+
+### 1. Power Method ($\lambda_{\max}$)
+Iterates $\mathbf{v}_{k+1} = A\mathbf{v}_k / \lVert A\mathbf{v}_k \rVert_2$ with Rayleigh quotient $\mu_k = \mathbf{v}_k^\top A\mathbf{v}_k$. Because the upper channel modes are tightly spaced ($\lambda_{N-1}/\lambda_N$ close to $1$), convergence to relative residual $10^{-10}$ requires **$9\,941$ iterations** on coarse ($0.3284\ \mathrm{s}$, relative eigenvalue error $4.036\times 10^{-16}$) and **$83\,427$ iterations** on fine ($7.6050\ \mathrm{s}$, relative error $1.241\times 10^{-15}$).
+
+### 2. Inverse Power Method with Inner Matrix-Free CG ($\lambda_{\min}$)
+Approximates $\mathbf{w} = A^{-1}\mathbf{v}_k$ at each outer step by solving $A\mathbf{w} = \mathbf{v}_k$ via matrix-free Conjugate Gradient. Spectral gap analysis (`Cell 152`) shows a narrow separation at the lower end: $\lambda_1 = 1.001952$ vs. $\lambda_2 = 1.014836$ on coarse ($\lambda_1/\lambda_2 = 0.987304$) and $\lambda_1 = 1.001940$ vs. $\lambda_2 = 1.014613$ on fine ($\lambda_1/\lambda_2 = 0.987510$). The method converges in **$1\,396$ outer / $17\,071$ inner CG iterations** on coarse ($0.7908\ \mathrm{s}$, error $3.324\times 10^{-15}$) and **$1\,501$ outer / $62\,868$ inner CG iterations** on fine ($6.4201\ \mathrm{s}$, error $1.044\times 10^{-13}$).
+
+### 3. Completely Reorthogonalized Lanczos Algorithm ($\lambda_{\min}$ and $\lambda_{\max}$)
+Constructs an orthonormal basis $V_m \in \mathbb{R}^{N \times m}$ of the Krylov subspace $\mathcal{K}_m(A, \mathbf{v}_1)$ with full Gram–Schmidt reorthogonalization against floating-point loss of orthogonality, reducing $A$ to a symmetric tridiagonal matrix $T_m = V_m^\top A V_m$ whose extreme Ritz values approximate both $\lambda_{\max}$ and $\lambda_{\min}$ simultaneously:
+
+- **$\lambda_{\max}$ recovery:** reaches machine accuracy ($\sim 10^{-16}$–$10^{-15}$) already at $m = 120$ on coarse and $m = 240$ on fine.
+- **$\lambda_{\min}$ recovery:** because hundreds of shelf eigenvalues cluster densely near $1.0$, $m = 120$ is insufficient on both grids; $m = 240$ fully resolves $\lambda_{\min}$ on coarse (error $4.875\times 10^{-15}$ in **$0.0851\ \mathrm{s}$**), whereas on the fine grid ($N = 7\,200$) even $m = 480$ leaves a small positive Ritz bias ($\hat{\lambda}_{\min} = 1.002225$, relative error $2.851\times 10^{-4}$, yielding $\hat{\kappa}_2 = 548.30$ vs. exact $548.46$).
+
+| Grid | Estimator & Krylov / Outer Dim. | Inner CG Iter. | Estimated Eigenvalue | Rel. Error vs. `eigvalsh` | Rel. Residual | Wall Time (s) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Coarse** | Power Method ($\lambda_{\max}$, $9\,941$) | $0$ | $52.8197460356$ | $4.036\times 10^{-16}$ | $9.994\times 10^{-11}$ | $0.3284$ |
+| **Coarse** | Inverse Power ($\lambda_{\min}$, $1\,396$) | $17\,071$ | $1.0019515870$ | $3.324\times 10^{-15}$ | $9.886\times 10^{-11}$ | $0.7908$ |
+| **Coarse** | Lanczos ($m = 240$, $\lambda_{\min}$ / $\lambda_{\max}$) | $0$ | $1.001952$ / $52.819746$ | $4.875\times 10^{-15}$ / $4.036\times 10^{-16}$ | $1.140\times 10^{-10}$ / $5.190\times 10^{-16}$ | $0.0851$ |
+| **Fine** | Power Method ($\lambda_{\max}$, $83\,427$) | $0$ | $549.5202837551$ | $1.241\times 10^{-15}$ | $9.998\times 10^{-11}$ | $7.6050$ |
+| **Fine** | Inverse Power ($\lambda_{\min}$, $1\,501$) | $62\,868$ | $1.0019397692$ | $1.044\times 10^{-13}$ | $9.948\times 10^{-11}$ | $6.4201$ |
+| **Fine** | Lanczos ($m = 480$, $\lambda_{\min}$ / $\lambda_{\max}$) | $0$ | $1.002225$ / $549.520284$ | $2.851\times 10^{-4}$ / $1.241\times 10^{-15}$ | $2.130\times 10^{-2}$ / $5.486\times 10^{-16}$ | $3.9294$ |
+
+::: {layout-ncol=3}
+![Power Method convergence toward λ_max.](../../docs/computational_work/figures/results/swe_power_method_convergence.png)
+
+![Inverse Power + CG convergence toward λ_min.](../../docs/computational_work/figures/results/swe_inverse_power_convergence.png)
+
+![Lanczos Ritz accuracy across Krylov dimensions m = 120, 240, 480.](../../docs/computational_work/figures/results/swe_lanczos_dimension_comparison.png)
+:::
+
+## Parametric Sensitivity: Courant Number, Bathymetry, and Mesh Refinement
+
+Stage 4.5 (`Cells 182–190`) systematically varies the physical and discretization controls governing $\kappa_2(A)$:
+
+### Influence of Courant Number and Bathymetry ($40 \times 20$ Grid)
+Holding the $40 \times 20$ mesh fixed ($\Delta x = 150\ \mathrm{m}$) and selecting $\Delta t$ to match reference Courant numbers $C_r \in \{2, 8, 20\}$ (referenced to $h = 5.0\ \mathrm{m}$), three bathymetries are compared (`Cell 182`):
+
+| Bathymetry Configuration | $C_r = 2$ ($\Delta t = 42.84\ \mathrm{s}$) | $C_r = 8$ ($\Delta t = 171.34\ \mathrm{s}$) | $C_r = 20$ ($\Delta t = 428.35\ \mathrm{s}$) |
+| :--- | :---: | :---: | :---: |
+| **Uniform shallow ($0.5\ \mathrm{m}$)** | $\kappa_2 = 4.186$ ($\lambda_{\max} = 4.19$) | $\kappa_2 = 51.721$ ($\lambda_{\max} = 52.00$) | $\kappa_2 = 309.202$ ($\lambda_{\max} = 319.77$) |
+| **Uniform deep ($5.0\ \mathrm{m}$)** | $\kappa_2 = 32.765$ ($\lambda_{\max} = 32.88$) | $\kappa_2 = 484.534$ ($\lambda_{\max} = 511.04$) | $\kappa_2 = 2\,376.371$ ($\lambda_{\max} = 3\,188.72$) |
+| **Heterogeneous channel ($5.0\text{ / }0.5\ \mathrm{m}$)** | $\kappa_2 = 27.384$ ($\lambda_{\max} = 27.41$) | $\kappa_2 = 416.947$ ($\lambda_{\max} = 423.58$) | $\kappa_2 = 2\,403.114$ ($\lambda_{\max} = 2\,642.14$) |
+
+Increasing $C_r$ scales $c_x = g\Delta t^2/\Delta x^2 \propto C_r^2$ quadratically, driving $\lambda_{\max}$ and $\kappa_2(A)$ upward by nearly two orders of magnitude between $C_r = 2$ and $C_r = 20$. At $C_r = 20$, the heterogeneous channel–shelf basin exhibits the highest condition number (`2,403.11`) because deep-channel modes stretch $\lambda_{\max}$ while shallow-shelf modes pin $\lambda_{\min}$ closer to $1.0$ (`1.099` vs. `1.342` in uniform deep water).
+
+![Sensitivity of the operator condition number κ_2(A) and extreme eigenvalues to Courant number C_r and bathymetric heterogeneity.](../../docs/computational_work/figures/results/swe_spectral_sensitivity_courant_bathymetry.png)
+
+### Influence of Mesh Refinement at Fixed $C_r = 8$ (`Cell 190`)
+When $\Delta x$ and $\Delta t$ are refined simultaneously so that $C_r = 8$ remains invariant across $40 \times 20$, $80 \times 40$, and $120 \times 60$, the ratio $\Delta t / \Delta x$ stays constant:
+
+| Mesh ($N_x \times N_y$) | Cells $N$ | $\Delta x$ (m) | $\Delta t$ (s) | $\lambda_{\min}(A)$ | $\lambda_{\max}(A)$ | Condition Number $\kappa_2(A)$ |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| $40 \times 20$ | $800$ | $150.0$ | $171.341$ | $1.015915$ | $423.582780$ | **$416.947233$** |
+| $80 \times 40$ | $3\,200$ | $75.0$ | $85.671$ | $1.003962$ | $482.252732$ | **$480.349533$** |
+| $120 \times 60$ | $7\,200$ | $50.0$ | $57.114$ | $1.001758$ | $498.015375$ | **$497.141590$** |
+
+Unlike pure Poisson equations (where $\kappa_2 \propto \Delta x^{-2}$ diverges unboundedly), holding $C_r$ fixed keeps $c_x = g\Delta t^2/\Delta x^2$ constant; $\kappa_2(A)$ grows only moderately (`416.95` $\to$ `497.14`) as finer cells better resolve the highest oscillatory mode inside the $300\ \mathrm{m}$ channel and $\lambda_{\min}$ approaches the unit identity bound. Conversely, when $\Delta t = 60\ \mathrm{s}$ is held fixed while refining $\Delta x: 150\ \mathrm{m} \to 50\ \mathrm{m}$ (our hydrodynamic setup), $C_r$ triples and $\kappa_2(A)$ jumps tenfold from **$52.72$** to **$548.46$**.
+
+## Interactive Spectral Exploration
+
+The interactive charts below consume the verbatim experimental outputs stored in [`assets/data/results.json`](../../assets/data/results.json) (`spectral_sensitivity_courant_bathymetry`, `spectral_mesh_refinement_fixed_cr8`, and `spectral_summary`). Complete $800$- and $7\,200$-eigenvalue vectors are represented by the static spectral density and ECDF figures above.
+
+::: {.swe-viz-card}
+### 1. Condition Number $\kappa_2(A)$ vs. Courant Number $C_r$
+Select a bathymetric configuration to inspect how $\kappa_2(A)$ scales across $C_r \in \{2, 8, 20\}$ on the $40 \times 20$ grid. Hover over points for $\Delta t$, $\lambda_{\min}$, $\lambda_{\max}$, and $\kappa_2(A)$.
+
+::: {.swe-viz-controls}
+<label for="swe-bathy-select">Bathymetry:</label>
+<select id="swe-bathy-select" class="swe-select" aria-label="Select bathymetric configuration">
+  <option value="all">All three configurations</option>
+  <option value="Uniform (0.5 m)">Uniform (0.5 m)</option>
+  <option value="Uniform (5.0 m)">Uniform (5.0 m)</option>
+  <option value="Heterogeneous channel">Heterogeneous channel (5.0 / 0.5 m)</option>
+</select>
+<label class="swe-checkbox-label"><input type="checkbox" id="swe-bathy-log" checked> Logarithmic vertical axis</label>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive spectral sensitivity chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-sensitivity"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. Mesh Refinement at Fixed $C_r = 8$
+Evolution of $\kappa_2(A)$ across the three measured heterogeneous channel grids ($40\times 20$, $80\times 40$, and $120\times 60$) when $\Delta t / \Delta x$ is held constant.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive mesh refinement chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-refinement"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 3. Coarse vs. Fine Spectral Summary (Dimensionless)
+Grouped comparison of $\lambda_{\min}(A)$, $\lambda_{\max}(A)$, $\kappa_2(A)$, and Jacobi-preconditioned $\kappa_2(D^{-1/2}AD^{-1/2})$ on the $40\times 20$ and $120\times 60$ reference operators.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Loading interactive spectral summary chart…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-summary"}
+:::
+:::

@@ -1,0 +1,145 @@
+---
+pagetitle: "Equações de Águas Rasas Semi-Implícitas — Casulli (1990)"
+toc: true
+---
+
+```{=html}
+<div class="frontispiece-hero" id="frontispieceHero">
+  <div class="painting-stage" id="paintingStage">
+    <img
+      src="../docs/computational_work/figures/pictures/hudson_river_scene-john_frederick_kensett-1857.jpg"
+      alt="John Frederick Kensett — Hudson River Scene (1857), The Metropolitan Museum of Art"
+      class="nolightbox"
+    >
+    <div class="painting-veil"></div>
+  </div>
+  <div class="painting-credit">
+    <span class="painting-context">Frontispício — Bacias estuarinas e hidrográficas naturais, como o trecho de maré do rio Hudson retratado acima, acoplam um canal principal profundo a baixios laterais rasos e margens confinantes, ilustrando a geometria física do mundo real idealizada pelos modelos bidimensionais de águas rasas.</span>
+    <span class="painting-attribution">John Frederick Kensett, <em>Hudson River Scene</em>, 1857 · <a href="https://www.metmuseum.org/art/collection/search/11310" target="_blank" rel="noopener">The Metropolitan Museum of Art</a></span>
+  </div>
+</div>
+
+<header id="title-block-header" class="quarto-title-block default frontispiece-title-block">
+  <div class="quarto-title">
+    <h1 class="title">Equações de Águas Rasas Semi-Implícitas</h1>
+    <p class="subtitle lead">Métodos Numéricos, Sistemas Lineares Esparsos e Simulação Hidrodinâmica</p>
+  </div>
+</header>
+```
+
+::: {.academic-meta-header}
+::: {.academic-meta-grid}
+::: {.academic-meta-item}
+**Autor**
+Éderson Passos Silva
+:::
+::: {.academic-meta-item}
+**Instituição**
+Universidade Federal do Rio Grande do Sul — UFRGS
+:::
+::: {.academic-meta-item}
+**Programa de Pós-Graduação**
+Programa de Pós-Graduação em Matemática Aplicada (PPGMap)
+:::
+::: {.academic-meta-item}
+**Disciplina**
+Métodos Numéricos Aplicados
+:::
+:::
+
+::: {.academic-actions}
+[Abrir Notebook Computacional (`implementation.pt-BR.ipynb`)](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.pt-BR.ipynb){.btn-academic .btn-academic-primary target="_blank"}
+[Abrir Apresentação do Seminário](../docs/computational_work/apresentacao_casulli_1990.html){.btn-academic target="_blank"}
+[Manuscrito Compilado (PDF)](../docs/manuscript/pt-BR/main.pdf){.btn-academic target="_blank"}
+[Repositório GitHub](https://github.com/Ederson-Passos/applied-numerical-methods){.btn-academic target="_blank"}
+:::
+:::
+
+## Introdução e Motivação Científica
+
+A simulação numérica de escoamentos costeiros, estuarinos e de maré exige integrar as Equações Bidimensionais de Águas Rasas (2D SWE) ao longo de múltiplos ciclos de maré em domínios onde a profundidade varia abruptamente entre canais profundos de navegação e plataformas rasas intertidais. Em esquemas explícitos no tempo, a estabilidade numérica é limitada pela condição de Courant–Friedrichs–Lewy (CFL) associada às ondas rápidas de gravidade superficial que se propagam com celeridade $c = \sqrt{gH}$, restringindo severamente o passo de tempo admissível $\Delta t$ mesmo quando a velocidade advectiva do fluido $\lVert \mathbf{u} \rVert$ é comparativamente pequena.
+
+Em uma contribuição fundamental, **Vincenzo Casulli (1990)** (*Journal of Computational Physics*, 86(1), 56–74) introduziu um esquema semi-implícito em diferenças finitas sobre malha escalonada que desacopla o transporte convectivo lento — tratado explicitamente por um Método Euleriano–Lagrangiano (ELM) incondicionalmente estável — do gradiente barotrópico de elevação na quantidade de movimento e da divergência de fluxo na continuidade. A eliminação algébrica das velocidades implícitas nas faces reduz cada passo hidrodinâmico a um sistema linear esparso, simétrico e definido positivo (SDP) de cinco pontos $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$ para a elevação da superfície livre.
+
+Este portal apresenta um estudo computacional completo da formulação de Casulli (1990) a partir dos primeiros princípios, implementado manualmente em precisão `float64` sem solucionadores de álgebra linear caixa-preta e documentado em [`implementation.pt-BR.ipynb`](https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.pt-BR.ipynb).
+
+::: {.research-question-box}
+[Questão Central de Pesquisa]{.rq-label}
+Como as propriedades algébricas e espectrais dos sistemas lineares esparsos originados pela discretização semi-implícita influenciam a convergência e a eficiência computacional de solucionadores iterativos para as equações bidimensionais de águas rasas?
+:::
+
+## Visão Geral da Metodologia Numérica
+
+1. **Formulação Contínua e Estrutura Hiperbólica ([Seção 1](pages/01_mathematical_model.qmd)):** equações hidrostáticas 2D de momento e continuidade com atrito quadrático de Chézy ($C_z = 80\ \mathrm{m^{1/2}/s}$) e forçamento de maré semidiurna $M_2$ ($A = 0{,}4\ \mathrm{m}$, $T = 12\ \mathrm{h}$) em uma bacia de $6000 \times 3000\ \mathrm{m^2}$ com canal central de $5{,}0\ \mathrm{m}$ e plataforma rasa de $0{,}5\ \mathrm{m}$.
+2. **Discretização Escalonada e Adjuntividade Discreta ([Seção 2](pages/02_discretization.qmd)):** elevação $\eta$ nos centros das células e velocidades $(u, v)$ nas faces com média aritmética na interface batimétrica ($h_v = 2{,}75\ \mathrm{m}$), verificando identidade discreta de Green exata (erro `0.0`) e conservação telescópica ($\sim 10^{-13}$–$10^{-12}$).
+3. **Sistema Linear Pentadiagonal *Matrix-Free* ([Seção 3](pages/03_linear_systems.qmd)):** eliminação das velocidades gerando um estêncil simétrico estritamente diagonalmente dominante armazenado em cinco arranjos 2D (`99,39%` e `99,93%` de zeros nas malhas $40\times 20$ e $120\times 60$).
+4. **Análise Espectral ([Seção 4](pages/04_spectral_analysis.qmd)):** espectros densos de referência (`eigvalsh`) combinados com estimadores *matrix-free* de Potências, Potência Inversa com CG e Lanczos com reortogonalização, quantificando $\kappa_2(A)$ sob refinamento ($52{,}72 \to 548{,}46$), contraste batimétrico e $C_r \in \{2, 8, 20\}$.
+5. **Solucionadores Iterativos e Precondicionamento ([Seção 5](pages/05_iterative_solvers.qmd)):** comparação controlada de `CG`, `PCG-Jacobi`, `PCG-SSOR` e `ADI` com algoritmo de Thomas em lote — demonstrando por que menor contagem de iterações não implica menor tempo *wall-clock*.
+6. **Simulação Hidrodinâmica em Múltiplos Ciclos e Auditoria ([Seção 6](pages/06_hydrodinamic_simulation.qmd)):** integração não linear por dez ciclos $M_2$ ($120\ \mathrm{h}$), diagnóstico de profundidade mínima e auditoria metodológica da Etapa 5.7, complementadas por experimentos de portabilidade em JAX CPU (`float64`).
+
+![Fluxo computacional do solucionador semi-implícito de Casulli (1990) conectando transporte ELM, operador pentadiagonal, solução iterativa e recuperação conservativa de velocidades.](../docs/computational_work/figures/swe_casulli_pipeline.png)
+
+## Principais Contribuições Computacionais
+
+| Camada da Pesquisa | Verificação / Achado Experimental Principal | Malhas e Escopo |
+| :--- | :--- | :--- |
+| **Operadores Discretos** | Identidade discreta de Green exata (erro `0.0`); erro de conservação com entrada aberta $\le 3{,}13\times 10^{-12}$ | $40 \times 20$ ($N=800$) e $120 \times 60$ ($N=7\,200$) |
+| **Operador Pentadiagonal $A$** | Simetria $\lVert A - A^\top \rVert_\infty = 0{,}0$; margem de dominância diagonal $1{,}0$; $\lambda_{\min}(A) > 1{,}0019$ | `nnz` $= 3\,880$ ($99{,}39\%$ zeros) e $35\,640$ ($99{,}93\%$ zeros) |
+| **Condicionamento Espectral** | $\kappa_2(A) = 52{,}716864$ (grossa) e $548{,}456405$ (fina); Jacobi reduz $\kappa_2$ em $42{,}2\%$ e $45{,}4\%$ | Potências, Potência Inversa + CG e Lanczos ($m \le 480$) |
+| **Dualidade Iteração vs. Tempo** | `PCG-SSOR` usa menos iterações ($19$ / $38$), enquanto `PCG-Jacobi` é mais rápido ($0{,}001831\ \mathrm{s}$ / $0{,}013955\ \mathrm{s}$) | Tolerância $\le 10^{-10}$; Thomas em lote acelera ADI em $9{,}48\times$ |
+| **Hidrodinâmica Auditada ($120\ \mathrm{h}$)** | Erro relativo de massa $\le 7{,}46\times 10^{-7}$; periodicidade $\max\lvert\eta(120)-\eta(108)\rvert \le 2{,}08\times 10^{-12}\ \mathrm{m}$ | Três configurações de 10 ciclos ($\Delta t = 60\ \mathrm{s}$ e $360\ \mathrm{s}$) |
+| **Estudo Complementar JAX CPU** | *Speedup* por passo de `4.90x` ($40\times 20$) e `5.44x` ($120\times 60$) com paridade de $10^{-12}$–$10^{-11}$ | Escalado até $480 \times 240$ ($115\,200$ células) em CPU (`float64`) |
+
+## Destaque Visual: Simulação 3D da Bacia de Maré
+
+::: {.hydro-viewer-panel data-hydro-viewer="home"}
+::: {.hydro-viewer-controls}
+::: {.hydro-viewer-tabs role="group" aria-label="Seletor de visualização hidrodinâmica 3D"}
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.">Preamar (PNG Estático · 1,26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar na malha fina auditada 120 × 60 (t = 116,97 h): drenagem em direção à boca oeste e profundidade mínima simétrica H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG Estático · 1,19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D completa do 10º ciclo de maré M2 (108 a 120 horas)" data-hydro-caption="Animação completa de 73 quadros do 10º ciclo M2 (108–120 h, intervalos de 10 minutos) na malha fina 120 × 60.">Carregar Animação 3D Completa (GIF · 9,95 MiB)</button>
+:::
+[Abrir arquivo GIF original](../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+:::
+
+![Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.](../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+
+<div class="figure-caption" data-hydro-stage-caption="true">Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.</div>
+:::
+
+## Navegação pelas Seções Científicas
+
+::: {.section-index-list}
+::: {.section-index-entry}
+### [1. Modelo Matemático](pages/01_mathematical_model.qmd)
+Equações hidrostáticas 2D de águas rasas, cone característico, atrito de Chézy, batimetria canal–plataforma e condições de contorno $M_2$.
+:::
+::: {.section-index-entry}
+### [2. Discretização Espacial e Temporal](pages/02_discretization.qmd)
+Malha escalonada, indexação `[j, i]`, média de profundidade na interface, operadores $G$ e $D$, ELM e provas de conservação.
+:::
+::: {.section-index-entry}
+### [3. Sistemas Lineares Pentadiagonais](pages/03_linear_systems.qmd)
+Eliminação implícita de velocidades em $A\boldsymbol{\eta}^{k+1} = \boldsymbol{b}^k$, estêncil de cinco pontos, esparsidade, operador *matrix-free* e verificação SDP.
+:::
+::: {.section-index-entry}
+### [4. Análise Espectral](pages/04_spectral_analysis.qmd)
+Distribuições de autovalores, números de condição, estimadores de Potências, Potência Inversa e Lanczos e sensibilidade paramétrica.
+:::
+::: {.section-index-entry}
+### [5. Solucionadores Iterativos](pages/05_iterative_solvers.qmd)
+Benchmarks de CG, PCG-Jacobi, PCG-SSOR e ADI com Thomas em lote e distinção entre iterações e tempo *wall-clock*.
+:::
+::: {.section-index-entry}
+### [6. Simulação Hidrodinâmica](pages/06_hydrodinamic_simulation.qmd)
+Integração não linear em 10 ciclos ($120\ \mathrm{h}$), evolução da superfície livre, diagnóstico de $H_{\min}$ e auditoria da Etapa 5.7.
+:::
+::: {.section-index-entry}
+### [7. Resultados e Discussão](pages/07_results_discussion.qmd)
+Síntese consolidada da Etapa 8, experimentos complementares em JAX CPU, separação entre evidências e interpretações e limitações.
+:::
+::: {.section-index-entry}
+### [8. Reprodutibilidade e Referências](pages/08_reproducibility.qmd)
+Estrutura do repositório, mapeamento dos notebooks, ambiente Python `float64`, testes automatizados, apresentação e referências.
+:::
+:::

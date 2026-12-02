@@ -1,0 +1,5 @@
+\begin{abstract}
+Este trabalho implementa e analisa a formulação semi-implícita de Casulli para as equações bidimensionais de águas rasas. Em NumPy, são construídos os operadores de diferenças finitas em malha escalonada, o sistema esparso de cinco pontos e sua aplicação \emph{matrix-free}. A análise considera propriedades SPD, espectro, condicionamento e métodos CG, PCG-Jacobi, PCG-SSOR e ADI/Thomas em malhas $40\times20$ e $120\times60$. Os componentes são integrados em dez ciclos da maré M$_2$, com advecção Euleriano--Lagrangiana e atrito de Chezy. A auditoria corrige o uso dos níveis temporais na fronteira aberta e a posição de avaliação do atrito. No benchmark, PCG-Jacobi apresenta menor tempo, enquanto SSOR reduz mais iterações. Após a correção, os resíduos lineares ficam próximos de $10^{-10}$ e os erros relativos de conservação abaixo de $7{,}5\times10^{-7}$. Os resultados indicam consistência numérica da implementação, sem validar fisicamente o modelo.
+
+\textbf{Palavras-chave:} equações de águas rasas; sistemas lineares esparsos; análise espectral; Gradiente Conjugado; precondicionamento.
+\end{abstract}

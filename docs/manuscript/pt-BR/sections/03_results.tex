@@ -1,0 +1,120 @@
+\section{Resultados}
+
+\subsection{Verificação dos operadores e do sistema linear}
+
+Nas duas malhas, os testes de dimensão, interpolação da batimetria nas faces, gradiente de campos lineares e divergência de fluxos lineares foram aprovados. Os erros máximos do gradiente ficaram entre $10^{-17}$ e $4\times10^{-17}$; para a divergência linear, o erro máximo reportado foi zero em ambas as malhas. A identidade global entre a soma da divergência e o fluxo externo apresentou erros absolutos de $2{,}05\times10^{-12}$ e $2{,}27\times10^{-12}$ nos testes registrados. Os resultados confirmam a compatibilidade dos operadores implementados com os campos de teste utilizados.
+
+A construção explícita da matriz foi usada como verificação independente do produto \emph{matrix-free}. Na malha grossa, $A$ tem dimensão $800\times800$; na fina, $7200\times7200$. O erro de simetria calculado para as matrizes de referência foi zero, e a equivalência entre o produto matricial e a aplicação por estêncil foi aprovada. Os testes de positividade da diagonal, sinais dos coeficientes, simetria dos acoplamentos, dominância diagonal estrita e forma quadrática também foram aprovados.
+
+\subsection{Espectro e condicionamento}
+
+A Tabela~\ref{tab:spectrum} resume os extremos espectrais e o número de condição calculado por diagonalização simétrica nas malhas de referência. O refinamento de $40\times20$ para $120\times60$ elevou $\lambda_{\max}$ de aproximadamente 52,82 para 549,52, enquanto $\lambda_{\min}$ permaneceu próximo de 1,002. Como consequência, $\kappa_2(A)$ passou de 52,72 para 548,46.
+
+\begin{table}[htbp]
+\centering
+\caption{Extremos espectrais e condicionamento nas matrizes de referência.}
+\label{tab:spectrum}
+\begin{tabular}{lrrrr}
+\toprule
+Malha & $N$ & $\lambda_{\min}$ & $\lambda_{\max}$ & $\kappa_2(A)$\\
+\midrule
+$40\times20$ & 800 & 1,001952 & 52,819746 & 52,716864\\
+$120\times60$ & 7200 & 1,001940 & 549,520284 & 548,456405\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As Figuras~\ref{fig:spectrum-coarse} e~\ref{fig:spectrum-fine} mostram os espectros completos obtidos para as duas malhas. A Figura~\ref{fig:spectrum-fine} torna visível a maior extensão do espectro na malha fina. Os métodos iterativos de potência e potência inversa foram utilizados para os extremos; Lanczos construiu aproximações por projeção em subespaços de Krylov. O refinamento de dimensão de Krylov melhorou especialmente a estimativa do extremo inferior, que requer mais informação espectral do que o autovalor dominante.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.48\textwidth}\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
+}
+\caption{Malha $40\times20$.}\label{fig:spectrum-coarse}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
+}
+\caption{Malha $120\times60$.}\label{fig:spectrum-fine}
+\end{subfigure}
+\caption{Espectros completos das matrizes de referência. A faixa de autovalores aumenta com o refinamento considerado. Fonte: saída do notebook do autor.}
+\label{fig:spectra}
+\end{figure}
+
+Em um experimento separado, com número de Courant $C_r=8$ e batimetria heterogênea, o número de condição calculado cresceu de 416,95 para 480,35 e 497,14 nas malhas $40\times20$, $80\times40$ e $120\times60$. Esses valores pertencem ao experimento de sensibilidade, com parâmetros próprios, e não devem ser confundidos com os números da Tabela~\ref{tab:spectrum}.
+
+\subsection{Comparação dos solucionadores}
+
+A Tabela~\ref{tab:solvers} apresenta os resultados do benchmark final da etapa 4. Todos os métodos convergiram com resíduos relativos inferiores a $10^{-10}$. O PCG-SSOR obteve a menor contagem de iterações, mas apresentou os maiores tempos medianos. O PCG-Jacobi foi o mais rápido nas duas malhas.
+
+\begin{table}[htbp]
+\centering
+\caption{Benchmark final dos solucionadores: iterações e tempo mediano de execução.}
+\label{tab:solvers}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Grossa ($N=800$)} & \multicolumn{2}{c}{Fina ($N=7200$)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Método & Iterações & Tempo (s) & Iterações & Tempo (s)\\
+\midrule
+CG & 75 & 0,002910 & 229 & 0,019725\\
+PCG-Jacobi & 56 & 0,001831 & 155 & 0,013955\\
+PCG-SSOR & 19 & 0,032559 & 38 & 0,521316\\
+ADI & 37 & 0,028108 & 111 & 0,248062\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na malha grossa, o PCG-Jacobi reduziu o tempo mediano de 2,910 ms para 1,831 ms em relação ao CG; na malha fina, a redução foi de 19,725 ms para 13,955 ms. O PCG-SSOR reduziu as iterações de 75 para 19 e de 229 para 38, mas o custo das duas substituições triangulares por aplicação fez com que o tempo total aumentasse. O ADI também reduziu iterações, mas não alcançou o tempo do PCG-Jacobi nas configurações avaliadas. A Figura~\ref{fig:benchmark} resume o contraste entre esforço iterativo e tempo mediano; a interpretação não pode ser reduzida ao número de iterações isoladamente.
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
+  \includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
+}
+\caption{Comparação final dos solvers. O SSOR comprime mais a contagem de iterações, enquanto Jacobi alcança menor tempo efetivo na implementação NumPy. Fonte: saída do notebook do autor.}
+\label{fig:benchmark}
+\end{figure}
+
+\subsection{Simulação hidrodinâmica e auditoria}
+
+A integração de dez ciclos de maré foi executada nas três configurações. A etapa corrigida preservou PCG-Jacobi como solver do avanço temporal. A auditoria identificou duas divergências metodológicas em relação à formulação usada como referência: (i) a elevação de fronteira em $t^{k+1}$ era utilizada tanto na condição de Dirichlet futura quanto no cálculo da profundidade explícita da face aberta, que deve usar $H^k$; (ii) o coeficiente de Chezy era avaliado nas faces de chegada, enquanto o tratamento Euleriano--Lagrangiano da referência indica a avaliação nos pontos de partida das características. As correções foram acrescentadas de forma aditiva, sem sobrescrever a versão baseline.
+
+Os resultados após as correções estão na Tabela~\ref{tab:audit}. Os resíduos lineares permaneceram próximos de $10^{-10}$ e os erros relativos de conservação global ficaram entre $9{,}44\times10^{-8}$ e $7{,}46\times10^{-7}$. A profundidade mínima corrigida variou de $0{,}072664$ m a $0{,}075859$ m.
+
+\begin{table}[htbp]
+\centering
+\caption{Indicadores das simulações corrigidas após a auditoria metodológica.}
+\label{tab:audit}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Configuração & $H_{\min}$ (m) & $H_{\max}$ (m) & Resíduo linear & Erro relativo de massa\\
+\midrule
+Grossa, $\Delta t=60$ s & 0,072664 & 5,434578 & $1,00\times10^{-10}$ & $2,01\times10^{-7}$\\
+Grossa, $\Delta t=360$ s & 0,073102 & 5,418887 & $9,99\times10^{-11}$ & $9,44\times10^{-8}$\\
+Fina, $\Delta t=60$ s & 0,075859 & 5,433344 & $1,00\times10^{-10}$ & $7,46\times10^{-7}$\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+A comparação entre baseline e implementação corrigida mostrou diferenças de profundidade mínima inferiores a $0{,}8$ mm. A simulação corrigida também apresentou diferenças máximas entre os estados de 108 h e 120 h da ordem de $10^{-12}$ a $10^{-11}$ para $\eta$, $u$ e $v$, indicando periodicidade numérica muito estreita no ciclo final. A Figura~\ref{fig:audit-main} registra a comparação visual entre as duas versões; o diagnóstico espaço-temporal e o balanço local são aprofundados na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} do site do projeto.
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/06_hydrodinamic_simulation.html}{%
+  \includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}%
+}
+\caption{Comparação temporal da profundidade mínima entre baseline e implementação corrigida nas três configurações. As correções alteram pouco o mínimo global, embora eliminem as inconsistências identificadas. Fonte: saída do notebook do autor.}
+\label{fig:audit-main}
+\end{figure}
+
+\subsection{Resultados complementares de computação}
+
+A etapa JAX CPU, de caráter complementar, apresentou tempos por passo de 0,00665 s (NumPy) e 0,00136 s (JAX) na malha grossa, e de 0,07978 s e 0,01466 s na malha fina, com speedups de 4,90 e 5,44. A análise posterior de refinamento não mostrou redução sistemática do erro entre malhas para todas as variáveis; por isso, os resultados não permitem afirmar uma ordem global de convergência espacial. Esses experimentos são apresentados em maior detalhe na seção \href{https://ederson-passos.github.io/applied-numerical-methods/pt-BR/pages/07_results_discussion.html}{Complementary Computational Experiments} do site do projeto e não alteram a conclusão central, que se concentra nos métodos lineares e na simulação NumPy.
+
+\FloatBarrier

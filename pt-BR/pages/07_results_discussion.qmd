@@ -1,0 +1,52 @@
+---
+title: "7. Resultados e Discussão"
+subtitle: "Síntese dos Achados Experimentais, Escalabilidade JAX CPU, Interpretações e Limitações"
+---
+
+[Proveniência no notebook: Etapas 6–8 (`Células 313–335`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Síntese Consolidada e Experimentos Complementares em JAX CPU
+
+Em CPU (`JAX 0.10.2`, `float64`, compilação XLA), a versão JAX reproduz os resultados NumPy em $120\ \mathrm{h}$ com erro final de $10^{-12}$–$10^{-11}$, atingindo *speedups* de **`4.90x`** ($40\times 20$) e **`5.44x`** ($120\times 60$) em 12 passos e expoente empírico de escalabilidade de **`1.397`** até $480 \times 240$ ($115\,200$ células). Os tempos NumPy para $240\times 120$ e $480\times 240$ não foram executados e são apresentados como indisponíveis.
+
+::: {layout-ncol=3}
+![Comparação de tempo por passo NumPy vs. JAX CPU.](../../docs/computational_work/figures/results/stage7_numpy_jax_cpu_comparison.png)
+
+![Escalabilidade JAX CPU de 800 a 115.200 células.](../../docs/computational_work/figures/results/stage7_jax_cpu_scalability.png)
+
+![Diferenças transitórias sob refinamento espacial em 1,5 h e 3,0 h.](../../docs/computational_work/figures/results/stage7_spatial_convergence.png)
+:::
+
+## Explorador Interativo de Escalabilidade JAX CPU
+
+::: {.swe-viz-card}
+### 1. Tempo JAX CPU por Passo vs. Tamanho do Problema ($N$)
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de escalabilidade JAX…
+:::
+::: {.swe-chart-canvas data-swe-chart="jax-scalability"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. NumPy vs. JAX CPU (Benchmark Aquecido de 12 Passos)
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo NumPy vs. JAX…
+:::
+::: {.swe-chart-canvas data-swe-chart="numpy-vs-jax"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 3. Memória dos Arranjos de Estado ($\eta, u, v$)
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de consumo de memória…
+:::
+::: {.swe-chart-canvas data-swe-chart="jax-memory"}
+:::
+:::
+
+## Evidências Numéricas vs. Interpretações e Limitações
+
+- **Evidências diretas:** esparsidade $>99{,}3\%$, simetria exata (`0.0`), $\kappa_2(A)$ de $52{,}72 \to 548{,}46$, `PCG-Jacobi` mais rápido em *wall-clock*, conservação global $< 7{,}5\times 10^{-7}$ e periodicidade $\sim 10^{-13}$–$10^{-11}$.
+- **Limitações registradas (Etapa 8):** ausência de solução analítica fechada ou dados experimentais de laboratório; ordem assintótica de convergência espacial transitória retornando `NaN` para $\eta$, $H$ e $v$; comparação NumPy restrita às duas menores malhas; e backend GPU não avaliado por restrição de armazenamento CUDA no WSL.

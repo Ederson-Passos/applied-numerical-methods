@@ -1,0 +1,75 @@
+---
+title: "4. Análise Espectral"
+subtitle: "Distribuição de Autovalores, Número de Condição, Estimadores Matrix-Free e Sensibilidade"
+---
+
+[Proveniência no notebook: Etapas 4.1–4.5 (`Células 116–190`) · `implementation.pt-BR.ipynb`]{.notebook-provenance}
+
+## Espectro de Referência e Estrutura Bimodal
+
+A diagonalização densa de referência (`numpy.linalg.eigvalsh`) revela dois regimes espectrais induzidos pelo contraste $10:1$ entre canal ($5{,}0\ \mathrm{m}$) e plataforma ($0{,}5\ \mathrm{m}$): um denso agrupamento de modos da plataforma próximo a $\lambda \gtrsim 1$ e uma cauda estendida de modos do canal até $\lambda_{\max} = 52{,}819746$ (grossa, $\kappa_2 = 52{,}716864$) e $\lambda_{\max} = 549{,}520284$ (fina, $\kappa_2 = 548{,}456405$).
+
+::: {layout-ncol=2}
+![Espectro completo ordenado na malha grossa 40 × 20 (N = 800).](../../docs/computational_work/figures/results/swe_full_spectrum_coarse.png)
+
+![Espectro completo ordenado na malha fina 120 × 60 (N = 7200).](../../docs/computational_work/figures/results/swe_full_spectrum_fine.png)
+:::
+
+## Estimadores Matrix-Free de Extremos Espectrais
+
+| Malha | Estimador & Dimensão | Iter. CG Internas | Autovalor Estimado | Erro Relativo vs. `eigvalsh` | Tempo (s) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Grossa** | Potências ($\lambda_{\max}$, $9\,941$) | $0$ | $52{,}8197460356$ | $4{,}036\times 10^{-16}$ | $0{,}3284$ |
+| **Grossa** | Potência Inversa ($\lambda_{\min}$, $1\,396$) | $17\,071$ | $1{,}0019515870$ | $3{,}324\times 10^{-15}$ | $0{,}7908$ |
+| **Grossa** | Lanczos ($m = 240$, $\lambda_{\min}$ / $\lambda_{\max}$) | $0$ | $1{,}001952$ / $52{,}819746$ | $4{,}875\times 10^{-15}$ / $4{,}036\times 10^{-16}$ | $0{,}0851$ |
+| **Fina** | Potências ($\lambda_{\max}$, $83\,427$) | $0$ | $549{,}5202837551$ | $1{,}241\times 10^{-15}$ | $7{,}6050$ |
+| **Fina** | Potência Inversa ($\lambda_{\min}$, $1\,501$) | $62\,868$ | $1{,}0019397692$ | $1{,}044\times 10^{-13}$ | $6{,}4201$ |
+| **Fina** | Lanczos ($m = 480$, $\lambda_{\min}$ / $\lambda_{\max}$) | $0$ | $1{,}002225$ / $549{,}520284$ | $2{,}851\times 10^{-4}$ / $1{,}241\times 10^{-15}$ | $3{,}9294$ |
+
+## Exploração Espectral Interativa
+
+Os gráficos interativos abaixo consomem diretamente os dados experimentais armazenados em [`assets/data/results.json`](../../assets/data/results.json). Os espectros completos de $800$ e $7\,200$ autovalores permanecem representados pelas figuras estáticas acima.
+
+::: {.swe-viz-card}
+### 1. Número de Condição $\kappa_2(A)$ vs. Número de Courant $C_r$
+Selecione a batimetria para inspecionar o crescimento de $\kappa_2(A)$ em $C_r \in \{2, 8, 20\}$ na malha $40 \times 20$.
+
+::: {.swe-viz-controls}
+<label for="swe-bathy-select">Batimetria:</label>
+<select id="swe-bathy-select" class="swe-select" aria-label="Selecionar configuração batimétrica">
+  <option value="all">Todas as três configurações</option>
+  <option value="Uniform (0.5 m)">Uniforme (0,5 m)</option>
+  <option value="Uniform (5.0 m)">Uniforme (5,0 m)</option>
+  <option value="Heterogeneous channel">Canal heterogêneo (5,0 / 0,5 m)</option>
+</select>
+<label class="swe-checkbox-label"><input type="checkbox" id="swe-bathy-log" checked> Eixo vertical logarítmico</label>
+:::
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de sensibilidade espectral…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-sensitivity"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 2. Refinamento de Malha com $C_r = 8$ Fixo
+Evolução de $\kappa_2(A)$ nas três malhas medidas ($40\times 20$, $80\times 40$ e $120\times 60$) mantendo $\Delta t / \Delta x$ constante.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando gráfico interativo de refinamento de malha…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-refinement"}
+:::
+:::
+
+::: {.swe-viz-card}
+### 3. Resumo Espectral: Malha Grossa vs. Fina (Adimensional)
+Comparação agrupada de $\lambda_{\min}(A)$, $\lambda_{\max}(A)$, $\kappa_2(A)$ e $\kappa_2(D^{-1/2}AD^{-1/2})$ com precondicionamento de Jacobi.
+
+::: {.swe-viz-status data-swe-viz-status="true"}
+Carregando resumo espectral interativo…
+:::
+::: {.swe-chart-canvas data-swe-chart="spectral-summary"}
+:::
+:::
