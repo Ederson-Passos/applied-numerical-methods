@@ -1,29 +1,171 @@
-\section{Mathematical Model and Numerical Methods}
+\section{Methods and techniques}
 
-Under the hydrostatic assumption ($H/L\ll1$), the 2D SWE in $(x,y,t)$ read:
+\subsection{Continuous model and temporal splitting}
+
+Let $u(x,y,t)$ and $v(x,y,t)$ denote the horizontal components of the depth-averaged velocity, $\eta(x,y,t)$ the free-surface elevation, $h(x,y)$ the bathymetric depth, and $H=h+\eta$ the total water depth. The system used in the notebook is
 \begin{align}
-\frac{\partial u}{\partial t}+u\frac{\partial u}{\partial x}+v\frac{\partial u}{\partial y}&=-g\frac{\partial\eta}{\partial x}-\gamma u,\\
-\frac{\partial v}{\partial t}+u\frac{\partial v}{\partial x}+v\frac{\partial v}{\partial y}&=-g\frac{\partial\eta}{\partial y}-\gamma v,\\
-\frac{\partial\eta}{\partial t}+\frac{\partial(Hu)}{\partial x}+\frac{\partial(Hv)}{\partial y}&=0,
+&\frac{\partial u}{\partial t}+u\frac{\partial u}{\partial x}+v\frac{\partial u}{\partial y}
+=-g\frac{\partial\eta}{\partial x}-\gamma u+\tau_x,
+\label{eq:momentum-x}\\
+&\frac{\partial v}{\partial t}+u\frac{\partial v}{\partial x}+v\frac{\partial v}{\partial y}
+=-g\frac{\partial\eta}{\partial y}-\gamma v+\tau_y,
+\label{eq:momentum-y}\\
+&\frac{\partial\eta}{\partial t}+\frac{\partial(Hu)}{\partial x}+\frac{\partial(Hv)}{\partial y}=0.
+\label{eq:continuity}
 \end{align}
-with $H=h+\eta$, $g=9.81\,\mathrm{m/s}^2$, and $\gamma=g\sqrt{u^2+v^2}/(C_z^2H)$ \citep{casulli1990}. On the staggered Arakawa C-grid, $\eta_{i,j}$ occupies cell centers `(Ny, Nx)` while $u_{i+1/2,j}$ and $v_{i,j+1/2}$ occupy vertical and horizontal faces, with arithmetic interface depth $h_v=2.75\,\mathrm{m}$ at $y=1350,1650\,\mathrm{m}$ (Figures~\ref{fig:en-grid}--\ref{fig:en-bathy}).
+The semi-implicit formulation separates the convective terms and known coefficients from the terms associated with gravity-wave propagation. The velocity update uses the gradient of the new surface elevation, whereas the water depth and friction coefficient are evaluated at the known state. This organization produces a linear system for the surface elevation rather than a coupled nonlinear system \citep{casulli1990}.
+
+The Eulerian--Lagrangian treatment of advection follows the characteristic trajectory backward in time. This choice is directly related to the line of Eulerian--Lagrangian methods for hyperbolic and convection-dominated problems discussed by Casulli, and to their application to tidal currents in subsequent works \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}. Casulli and Cheng's stability analysis for one-dimensional SWE is used here as a methodological reference for the location at which the explicit terms are evaluated, not as a quantitative validation of the implemented two-dimensional model.
+
+\subsection{Staggered grid and discrete operators}
+
+The surface elevation $\eta_{i,j}$ and bathymetry are stored at cell centers; $u_{i+1/2,j}$ is located at vertical faces and $v_{i,j+1/2}$ at horizontal faces. In NumPy notation, the arrays have dimensions $(N_y,N_x)$, $(N_y,N_x+1)$, and $(N_y+1,N_x)$, respectively. Figure~\ref{fig:grid-main} presents this arrangement; Figure~\ref{fig:bathy-main} shows the bathymetry on the fine grid.
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/02_discretization.html#staggered-computational-grid}{%
-  \includegraphics[width=0.86\textwidth]{swe_staggered_grid.pdf}%
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#staggered-computational-grid}{%
+  \includegraphics[width=0.88\textwidth]{swe_staggered_grid.pdf}%
 }
-\caption{Staggered grid discretization placing $\eta$ at cell centers and $(u,v)$ on normal faces.}
-\label{fig:en-grid}
+\caption{Staggered grid used in the discretization. Surface elevation is located at cell centers and velocities at faces, with additional dimensions at the boundaries. Source: output from the author's notebook.}
+\label{fig:grid-main}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
-  \includegraphics[width=0.80\textwidth]{swe_bathymetry_fine.pdf}%
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
+  \includegraphics[width=0.82\textwidth]{swe_bathymetry_fine.pdf}%
 }
-\caption{Channel--shelf bathymetry on the $120\times60$ fine mesh.}
-\label{fig:en-bathy}
+\caption{Bathymetry of the central channel and platform on the fine grid. Velocity faces are assigned depths interpolated from the scalar bathymetry, according to the interface convention implemented. Source: output from the author's notebook.}
+\label{fig:bathy-main}
 \end{figure}
 
-Discrete gradient $G$ and conservative divergence $D$ satisfy exact discrete Green's identity ($0.0$ error) and open-boundary mass conservation ($\le 3.13\times10^{-12}$). Eliminating $(u^{k+1},v^{k+1})$ with $\alpha^k=(1+\gamma^k\Delta t)^{-1}$ and $K^k=H^k\alpha^k$ yields the matrix-free five-point SPD system $A\boldsymbol{\eta}^{k+1}=\boldsymbol{b}^k$, where $A$ is symmetric ($\norm{A-A^\top}_\infty=0.0$) and strictly diagonally dominant (margin $1.0$). See \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/03_linear_systems.html}{Linear Systems} for full derivations.
+The discrete gradient transforms scalar values at cell centers into values at faces. For interior faces,
+\begin{equation}
+(G_x\eta)_{i+1/2,j}=\frac{\eta_{i+1,j}-\eta_{i,j}}{\Delta x},\qquad
+(G_y\eta)_{i,j+1/2}=\frac{\eta_{i,j+1}-\eta_{i,j}}{\Delta y}.
+\label{eq:gradient}
+\end{equation}
+The divergence maps fluxes defined at faces to cell centers:
+\begin{equation}
+(D\boldsymbol{q})_{i,j}=
+\frac{q^x_{i+1/2,j}-q^x_{i-1/2,j}}{\Delta x}
++\frac{q^y_{i,j+1/2}-q^y_{i,j-1/2}}{\Delta y}.
+\label{eq:divergence}
+\end{equation}
+These operators were verified using linear functions and fluxes with constant divergence. The discrete sum of the divergence was compared with the net boundary flux, verifying the pairwise cancellation of interior fluxes. The finite-difference formulation and the consistency analysis of these approximations fall within the framework of numerical analysis for differential problems \citep{atkinson2009}; the differential calculus underlying the expressions is presented in Courant's mathematical framework \citep{courant1963}.
+
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html}{spatial and temporal discretization}.
+
+The western boundary is open only along the channel rows and is assigned the elevation given by \eqref{eq:tide}. At the northern, southern, and eastern walls, and along the western sections outside the channel, the normal velocity is zero. Figure~\ref{fig:forcing-main} records the M$_2$ temporal forcing, and Figure~\ref{fig:bc-main} presents the boundary masks.
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#boundary-conditions-on-the-staggered-grid}{%
+  \includegraphics[width=0.86\textwidth]{swe_tidal_boundary_forcing.pdf}%
+}
+\caption{Prescribed M$_2$ forcing at the open western boundary: amplitude of $0.4\,\mathrm{m}$ and period of 12 h. Source: output from the author's notebook.}
+\label{fig:forcing-main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#initial-and-boundary-conditions}{%
+  \includegraphics[width=0.84\textwidth]{swe_boundary_conditions_map.pdf}%
+}
+\caption{Boundary conditions: an opening along the western section corresponding to the channel and impermeable walls along the remaining parts of the boundary. Source: output from the author's notebook.}
+\label{fig:bc-main}
+\end{figure}
+
+\subsection{Construction of the linear system}
+
+At a time step $t_k\to t_{k+1}$, the discretized momentum equations are written as
+\begin{align}
+(1+\gamma_u^k\Delta t)u^{k+1}&=F_u^k-g\Delta t\,G_x\eta^{k+1}+\Delta t\,\tau_x,\\
+(1+\gamma_v^k\Delta t)v^{k+1}&=F_v^k-g\Delta t\,G_y\eta^{k+1}+\Delta t\,\tau_y,
+\end{align}
+where $F_u^k$ and $F_v^k$ collect the known terms, including the explicit convective contribution. Defining
+\begin{equation}
+\alpha_u^k=\frac{1}{1+\gamma_u^k\Delta t},\quad
+\alpha_v^k=\frac{1}{1+\gamma_v^k\Delta t},\quad
+K_u^k=H_u^k\alpha_u^k,\quad K_v^k=H_v^k\alpha_v^k,
+\end{equation}
+and substituting the velocities into the continuity equation yields
+\begin{equation}
+\eta^{k+1}-g\Delta t^2\left[D_x(K_u^kG_x\eta^{k+1})+D_y(K_v^kG_y\eta^{k+1})\right]=b^k,
+\label{eq:eta-system}
+\end{equation}
+where $b^k$ is formed from the previous-state values, explicit advection, and boundary data. In matrix form,
+\begin{equation}
+A\boldsymbol{\eta}^{k+1}=\boldsymbol{b}^{k}.
+\end{equation}
+The discrete compatibility between gradient and divergence allows the operator to be written as
+\begin{equation}
+\begin{aligned}
+A=I+g\Delta t^2\bigl(&G_x^\top K_u^kG_x\\
+&+G_y^\top K_v^kG_y\bigr),
+\end{aligned}
+\label{eq:A-system}
+\end{equation}
+with the special contributions from the open boundary incorporated separately.
+
+The local application of $A$ uses a five-point stencil:
+\begin{equation}
+\begin{aligned}
+(Ax)_{i,j}={}&a_Px_{i,j}+a_Ex_{i+1,j}+a_Wx_{i-1,j}\\
+&+a_Nx_{i,j+1}+a_Sx_{i,j-1}.
+\end{aligned}
+\label{eq:stencil}
+\end{equation}
+The off-diagonal coefficients are proportional to $K_u$ and $K_v$ at the corresponding faces, weighted by $g\Delta t^2/\Delta x^2$ or $g\Delta t^2/\Delta y^2$; the central coefficient is the sum of the identity contribution and the contributions from adjacent faces. At the open western boundary, the Dirichlet contribution is added. Each row contains at most five nonzero entries.
+
+The \emph{matrix-free} representation stores only the five coefficient fields and computes $Ax$ directly. This avoids assembling a dense matrix and is suitable for iterative methods that repeatedly require operator--vector products. This implementation approach is consistent with the treatment of methods for sparse linear systems discussed by Saad \citep{saad2003}.
+
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/03_linear_systems.html}{construction and verification of the linear systems}.
+
+\subsection{Algebraic properties and spectral analysis}
+
+With $K_u^k>0$ and $K_v^k>0$, expression \eqref{eq:A-system} allows us to write, for $x\neq0$,
+\begin{equation}
+x^\top Ax=\norm{x}_2^2+g\Delta t^2\left[
+(G_xx)^\top K_u^k(G_xx)+(G_yx)^\top K_v^k(G_yx)
+\right]>0.
+\label{eq:quadratic}
+\end{equation}
+Symmetry follows from the transpose-product form. Thus, under the configurations and conditions examined, the operator is symmetric positive definite (SPD), satisfying the structural assumption required by CG. The computational verification included symmetry of the couplings between cells, positivity of the diagonal, and positivity of test quadratic forms.
+
+For SPD matrices, the spectral condition number is
+\begin{equation}
+\kappa_2(A)=\frac{\lambda_{\max}(A)}{\lambda_{\min}(A)}.
+\label{eq:kappa}
+\end{equation}
+The analysis was performed by symmetric diagonalization of the reference matrices and by the iterative power, inverse power, and Lanczos methods, the latter using only \emph{matrix-free} applications. The use of Krylov methods for sparse systems and the interpretation of spectral approximations follow Saad's reference framework \citep{saad2003}.
+
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html}{spectral analysis}.
+
+\subsection{Solvers and preconditioners}
+
+The Conjugate Gradient method solves $Ax=b$ when $A$ is SPD. The comparison was performed using the same system, a manufactured solution, a relative tolerance of $10^{-10}$, one warm-up run, and five repetitions. PCG-Jacobi uses $M_J=\operatorname{diag}(A)$ and applies $M_J^{-1}r=r/a_P$ elementwise. PCG-SSOR uses the decomposition $A=D+L+U$, with $U=L^\top$, and
+\begin{equation}
+M_{\mathrm{SSOR}}=\frac{1}{\omega(2-\omega)}(D+\omega L)D^{-1}(D+\omega U),\qquad 0<\omega<2.
+\label{eq:ssor}
+\end{equation}
+The theory and practice of preconditioning large linear systems are discussed by Benzi; his survey provides the framework for comparing the reduction in iteration count with the operational cost of the preconditioner \citep{benzi2002}. The CG method for conservative semi-implicit discretizations of the SWE on locally refined structured grids is related to the study by Bonaventura and Rosatti \citep{bonaventura2002}; however, the cascadic algorithm from that work was not implemented in this notebook.
+
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/05_iterative_solvers.html}{iterative solvers and preconditioning}.
+
+As an alternative, an ADI scheme was constructed from the directional decomposition $A=A_x+A_y$. Each half-step produces independent tridiagonal systems, which are solved using the Thomas algorithm, whose complexity per line is linear in the number of unknowns. The parameter $p$ was varied experimentally. Preconditioning strategies for hyperbolic systems also appear in more recent approaches, such as parallel-in-time solution with characteristic-variable preconditioning; this strategy is not part of the present code \citep{krzysik2025}.
+
+\subsection{Hydrodynamic time stepping, ELM, and Chezy}
+
+The time-stepping procedure follows this sequence: update the depths at the faces; compute the convective terms using the ELM; evaluate the Chezy coefficient at the known state; assemble and solve \eqref{eq:eta-system}; and recover $u^{k+1}$ and $v^{k+1}$. In the ELM, each arrival point is traced backward to its departure point, and the fields are interpolated bilinearly; the trajectory is integrated in substeps to reduce the risk of crossing solid boundaries. The friction coefficient is
+\begin{equation}
+\gamma=\frac{g\sqrt{u^2+v^2}}{C_z^2H},\qquad C_z=80,
+\label{eq:chezy}
+\end{equation}
+with interpolation of the transverse velocity component to the appropriate face. The treatment of convective terms using backward characteristics is consistent with the Eulerian--Lagrangian motivation of the works cited above \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}.
+
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{hydrodynamic simulation and methodological audit}.
+
+\subsection{Verification protocol}
+
+The test sequence included: reproduction of the gradient of linear functions; a known divergence; discrete conservation through telescoping sums; boundary conditions; the discrete Green's identity; equivalence between the explicit and \emph{matrix-free} operators; a manufactured solution for the solvers; linear residuals, local continuity, global mass balance, and positivity of $H$; unit tests for the boundary and friction corrections; and comparison of the states at 108 h and 120 h. The baseline implementation maintained `float64` precision. This hierarchy separates code verification from physical validation, an important distinction in numerical analysis \citep{atkinson2009,konzen2026a}.

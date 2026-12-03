@@ -1,13 +1,16 @@
 \documentclass[12pt,a4paper]{article}
 
+% Template structure and language
 \usepackage[english]{babel}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 
+% Mathematics
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
 
+% Figures, tables, and citations
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -17,11 +20,13 @@
 \usepackage{subcaption}
 \usepackage{natbib}
 
+% Discreet hyperlinks; preserves the sober visual style
 \usepackage[hidelinks]{hyperref}
 \urlstyle{same}
 \graphicspath{{../../computational_work/figures/results/}{../../computational_work/figures/results/matrices/}{../../computational_work/figures/}}
 \captionsetup{font=small,labelfont=bf}
 
+% Notation
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\dd}{\,\mathrm{d}}
 \newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
@@ -32,13 +37,14 @@
 
 \begin{document}
 
-\title{Linear Systems in Casulli's Semi-Implicit Formulation\\for Two-Dimensional Shallow Water Equations}
+\title{Linear systems in Casulli's semi-implicit formulation\\for the two-dimensional shallow water equations}
 \author{Éderson Passos Silva\\
-    {\small Universidade Federal do Rio Grande do Sul}\\
-    {\small Programa de Pós-Graduação em Matemática Aplicada (PPGMap)}\\
+    {\small Federal University of Rio Grande do Sul}\\
+    {\small Graduate Program in Applied Mathematics (PPGMap)}\\
     {\small Applied Numerical Methods --- Prof. Dr. Pedro H. A. Konzen}}
-\date{December 2026}
+\date{December 1, 2026}
 \maketitle
+\renewcommand{\abstractname}{Abstract}
 
 \input{sections/00_abstract.tex}
 \input{sections/01_introduction.tex}
@@ -46,6 +52,7 @@
 \input{sections/03_results.tex}
 \input{sections/04_conclusions.tex}
 
+% The manuscript ends with the references; this version has no appendices.
 \clearpage
 \bibliographystyle{alpha}
 \bibliography{references}
