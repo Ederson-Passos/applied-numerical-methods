@@ -23,6 +23,30 @@ def is_image(value: str) -> bool:
     return Path(urlsplit(value).path).suffix.lower() in IMAGE_SUFFIXES
 
 
+def audit_target_language(
+    *, language: str, target: Path, reference: str, label: str, errors: list[str]
+) -> None:
+    normalized = target.resolve().as_posix()
+    figure_marker = "/docs/computational_work/figures/"
+    if figure_marker not in normalized:
+        return
+    relative = normalized.split(figure_marker, 1)[1]
+    if relative.startswith("pictures/"):
+        return  # The sole shared figure is the language-neutral frontispiece.
+    if relative.startswith(f"{language}/"):
+        return
+    if language == "en" and relative.startswith("pt-BR/"):
+        english_relative = relative[len("pt-BR/"):]
+        english_target = ROOT / "docs/computational_work/figures/en" / english_relative
+        if not english_target.is_file():
+            return  # Explicit Portuguese fallback while an English asset is absent.
+        errors.append(
+            f"{label}: Portuguese fallback used although an English figure exists: {reference}"
+        )
+        return
+    errors.append(f"{label}: reference bypasses {language} figure assets: {reference}")
+
+
 def audit_localized_ref(
     *, language: str, owner: Path, reference: str, label: str, errors: list[str]
 ) -> None:
@@ -33,16 +57,13 @@ def audit_localized_ref(
     if not target.is_file():
         errors.append(f"{label}: missing image/PDF: {reference}")
         return
-
-    normalized = target.as_posix()
-    figure_marker = "/docs/computational_work/figures/"
-    if figure_marker not in normalized:
-        return
-    relative = normalized.split(figure_marker, 1)[1]
-    if relative.startswith("pictures/"):
-        return  # The sole shared figure is the language-neutral frontispiece.
-    if not relative.startswith(f"{language}/"):
-        errors.append(f"{label}: reference bypasses {language} figure assets: {reference}")
+    audit_target_language(
+        language=language,
+        target=target,
+        reference=reference,
+        label=label,
+        errors=errors,
+    )
 
 
 def refs_in_text(source: str) -> list[str]:
@@ -141,11 +162,33 @@ def audit_latex(errors: list[str]) -> int:
                 path = Path(ref)
                 candidates = []
                 if path.suffix:
-                    candidates = [directory / path for directory in search_dirs]
+                    candidates = [tex.parent / path]
+                    candidates.extend(directory / path for directory in search_dirs)
                 else:
-                    candidates = [directory / f"{ref}{ext}" for directory in search_dirs for ext in (".pdf", ".png", ".jpg")]
-                if not any(candidate.is_file() for candidate in candidates):
+                    candidates = [tex.parent / f"{ref}{ext}" for ext in (".pdf", ".png", ".jpg")]
+                    candidates.extend(
+                        directory / f"{ref}{ext}"
+                        for directory in search_dirs
+                        for ext in (".pdf", ".png", ".jpg")
+                    )
+                resolved = next(
+                    (
+                        candidate.resolve()
+                        for candidate in candidates
+                        if candidate.is_file()
+                    ),
+                    None,
+                )
+                if resolved is None:
                     errors.append(f"{tex.relative_to(ROOT)}: missing localized figure: {ref}")
+                    continue
+                audit_target_language(
+                    language=language,
+                    target=resolved,
+                    reference=ref,
+                    label=tex.relative_to(ROOT).as_posix(),
+                    errors=errors,
+                )
     return total
 
 

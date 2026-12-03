@@ -113,7 +113,7 @@ $$
 - **Closed solid walls ($\Gamma_{\mathrm{closed}} = \partial\Omega \setminus \Gamma_{\mathrm{open}}$):** impermeability condition imposing zero normal velocity $\mathbf{u} \cdot \mathbf{n} = 0$ while leaving tangential components unconstrained.
 - **Reference grids:** Coarse $40 \times 20$ ($\Delta x = \Delta y = 150\ \mathrm{m}$, $N = 800$ cells, $2$ cells across channel width, $80$ channel cells) and Fine $120 \times 60$ ($\Delta x = \Delta y = 50\ \mathrm{m}$, $N = 7\,200$ cells, $6$ cells across channel width, $720$ channel cells).
 
-![Physical domain, scales, and governing variables of the 2D shallow water model](docs/computational_work/figures/swe_physical_domain.png)
+![Physical domain, scales, and governing variables of the 2D shallow water model](docs/computational_work/figures/en/swe_physical_domain.png)
 
 ---
 
@@ -254,35 +254,35 @@ The figures below are generated directly from the repository scripts and noteboo
 
 ### Bathymetry, Staggered Grid, and Sparse Pentadiagonal Structure
 
-![Fine mesh bathymetry and channel–shelf cross-section](docs/computational_work/figures/swe_bathymetry_fine.png)
+![Fine mesh bathymetry and channel–shelf cross-section](docs/computational_work/figures/en/swe_bathymetry_fine.png)
 
-![Casulli staggered grid vs collocated grid blind spot](docs/computational_work/figures/swe_staggered_grid.png)
+![Casulli staggered grid vs collocated grid blind spot](docs/computational_work/figures/en/swe_staggered_grid.png)
 
-![Explicit pentadiagonal matrix sparsity structure on the 120x60 fine grid](docs/computational_work/figures/results/matrices/swe_pentadiagonal_matrix_fine.png)
+![Explicit pentadiagonal matrix sparsity structure on the 120x60 fine grid](docs/computational_work/figures/pt-BR/results/matrices/swe_pentadiagonal_matrix_fine.png)
 
 ### Operator Spectrum and Linear Solver Comparison
 
-![Complete eigenvalue spectrum on the 120x60 fine grid](docs/computational_work/figures/results/swe_full_spectrum_fine.png)
+![Complete eigenvalue spectrum on the 120x60 fine grid](docs/computational_work/figures/en/results/swe_full_spectrum_fine.png)
 
-![Final linear solvers benchmark: iteration counts vs median wall-clock time](docs/computational_work/figures/results/swe_final_solvers_benchmark_bars.png)
+![Final linear solvers benchmark: iteration counts vs median wall-clock time](docs/computational_work/figures/en/results/swe_final_solvers_benchmark_bars.png)
 
-![Convergence duality on the 120x60 fine grid: iteration vs accumulated time](docs/computational_work/figures/results/swe_final_solvers_convergence_duality.png)
+![Convergence duality on the 120x60 fine grid: iteration vs accumulated time](docs/computational_work/figures/pt-BR/results/swe_final_solvers_convergence_duality.png)
 
 ### Hydrodynamic Evolution, Minimum Depth, and Conservation (120 h)
 
-![Spatial anomaly of free surface elevation and circulation across the 10th M2 cycle](docs/computational_work/figures/results/casulli_stage5_fine_surface_evolution.png)
+![Spatial anomaly of free surface elevation and circulation across the 10th M2 cycle](docs/computational_work/figures/pt-BR/results/casulli_stage5_fine_surface_evolution.png)
 
-![Space-time diagnostics of regional minimum water depth over the M2 cycle](docs/computational_work/figures/results/casulli_stage5_minimum_depth_diagnostics.png)
+![Space-time diagnostics of regional minimum water depth over the M2 cycle](docs/computational_work/figures/pt-BR/results/casulli_stage5_minimum_depth_diagnostics.png)
 
-![PCG-Jacobi iterations per time step, continuity residual, and mass balance error over 0-120 h](docs/computational_work/figures/results/casulli_stage5_solver_and_conservation.png)
+![PCG-Jacobi iterations per time step, continuity residual, and mass balance error over 0-120 h](docs/computational_work/figures/pt-BR/results/casulli_stage5_solver_and_conservation.png)
 
 ### 3D Tidal Basin Simulation & Animation Preview
 
-The full animated cycle [`casulli_stage59_hydrodynamic_cycle_3d.gif`](docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif) is **9.95 MiB** (`10,436,808 bytes`, 73 frames spanning the 10th cycle $108\text{–}120\ \mathrm{h}$). Because files around $10\ \mathrm{MB}$ are close to GitHub's image-proxy rendering threshold and slow down page loads, a crisp static high-tide preview (`casulli_stage59_3d_high_tide.png`, $1.26\ \mathrm{MiB}$) is embedded below—**click the image or link to view the full 3D tidal animation**:
+The full animated cycle [`casulli_stage59_hydrodynamic_cycle_3d.gif`](docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif) is **9.95 MiB** (`10,436,808 bytes`, 73 frames spanning the 10th cycle $108\text{–}120\ \mathrm{h}$). Because files around $10\ \mathrm{MB}$ are close to GitHub's image-proxy rendering threshold and slow down page loads, a crisp static high-tide preview (`casulli_stage59_3d_high_tide.png`, $1.26\ \mathrm{MiB}$) is embedded below—**click the image or link to view the full 3D tidal animation**:
 
-[![3D hydrodynamic visualization preview at high tide — click to open full M2 cycle GIF animation](docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif)](docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif)
+[![3D hydrodynamic visualization preview at high tide — click to open full M2 cycle GIF animation](docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif)](docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif)
 
-- **Open full 3D cycle animation:** [`docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif`](docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif) (also paired with [`casulli_stage59_3d_low_water.png`](docs/computational_work/figures/results/casulli_stage59_3d_low_water.png)).
+- **Open full 3D cycle animation:** [`docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif`](docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif) (also paired with [`casulli_stage59_3d_low_water.png`](docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_low_water.png)).
 
 ---
 

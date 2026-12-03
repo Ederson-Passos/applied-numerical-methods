@@ -55,11 +55,11 @@ Across full 120-hour integrations on CPU, the XLA-compiled JAX solver reproduces
 Across these four grids ($800 \to 115\,200$ cells), empirical log-log regression of per-step JAX CPU runtime against cell count yields a scaling exponent of **`1.397`**, reflecting the combined growth of linear system size $\mathcal{O}(N)$ and `PCG-Jacobi` iteration count as $\Delta x$ decreases at fixed $\Delta t = 60\ \mathrm{s}$.
 
 ::: {layout-ncol=3}
-![NumPy vs. JAX CPU per-step runtime comparison.](../../docs/computational_work/figures/en/results/stage7_numpy_jax_cpu_comparison.png)
+![NumPy vs. JAX CPU per-step runtime comparison.](../../docs/computational_work/figures/pt-BR/results/stage7_numpy_jax_cpu_comparison.png)
 
-![JAX CPU runtime scaling from 800 to 115,200 cells.](../../docs/computational_work/figures/en/results/stage7_jax_cpu_scalability.png)
+![JAX CPU runtime scaling from 800 to 115,200 cells.](../../docs/computational_work/figures/pt-BR/results/stage7_jax_cpu_scalability.png)
 
-![Transient spatial refinement differences at t = 1.5 h and 3.0 h.](../../docs/computational_work/figures/en/results/stage7_spatial_convergence.png)
+![Transient spatial refinement differences at t = 1.5 h and 3.0 h.](../../docs/computational_work/figures/pt-BR/results/stage7_spatial_convergence.png)
 :::
 
 ## Interactive JAX CPU Scalability Explorer
