@@ -29,9 +29,9 @@ Both empirical cumulative distribution functions (ECDF) and spectral density his
 2. **Extended high-eigenvalue channel tail:** oscillatory modes concentrated inside the $5.0\ \mathrm{m}$ central channel ($K \propto 5.0\ \mathrm{m}$, ten times larger) populate a stretched upper spectral branch reaching $\lambda_{\max} \approx 1 + 8\,g h_{\mathrm{ch}}\Delta t^2 / \Delta x^2$ (`52.82` on coarse and `549.52` on fine).
 
 ::: {layout-ncol=2}
-![Empirical cumulative distribution function (ECDF) of eigenvalues comparing coarse and fine operators.](../../docs/computational_work/figures/en/results/swe_spectral_ecdf.png)
+![Empirical cumulative distribution function (ECDF) of eigenvalues comparing coarse and fine operators.](../../docs/computational_work/figures/pt-BR/results/swe_spectral_ecdf.png)
 
-![Normalized spectral density highlighting the dense shelf mode cluster near λ = 1 and the high-energy channel tail.](../../docs/computational_work/figures/en/results/swe_spectral_density_normalized.png)
+![Normalized spectral density highlighting the dense shelf mode cluster near λ = 1 and the high-energy channel tail.](../../docs/computational_work/figures/pt-BR/results/swe_spectral_density_normalized.png)
 :::
 
 ## Matrix-Free Extreme Eigenvalue Estimators {#matrix-free-extreme-eigenvalue-estimators}
@@ -60,11 +60,11 @@ Constructs an orthonormal basis $V_m \in \mathbb{R}^{N \times m}$ of the Krylov 
 | **Fine** | Lanczos ($m = 480$, $\lambda_{\min}$ / $\lambda_{\max}$) | $0$ | $1.002225$ / $549.520284$ | $2.851\times 10^{-4}$ / $1.241\times 10^{-15}$ | $2.130\times 10^{-2}$ / $5.486\times 10^{-16}$ | $3.9294$ |
 
 ::: {layout-ncol=3}
-![Power Method convergence toward λ_max.](../../docs/computational_work/figures/en/results/swe_power_method_convergence.png)
+![Power Method convergence toward λ_max.](../../docs/computational_work/figures/pt-BR/results/swe_power_method_convergence.png)
 
-![Inverse Power + CG convergence toward λ_min.](../../docs/computational_work/figures/en/results/swe_inverse_power_convergence.png)
+![Inverse Power + CG convergence toward λ_min.](../../docs/computational_work/figures/pt-BR/results/swe_inverse_power_convergence.png)
 
-![Lanczos Ritz accuracy across Krylov dimensions m = 120, 240, 480.](../../docs/computational_work/figures/en/results/swe_lanczos_dimension_comparison.png)
+![Lanczos Ritz accuracy across Krylov dimensions m = 120, 240, 480.](../../docs/computational_work/figures/pt-BR/results/swe_lanczos_dimension_comparison.png)
 :::
 
 ## Parametric Sensitivity: Courant Number, Bathymetry, and Mesh Refinement {#parametric-sensitivity-courant-number-bathymetry-and-mesh-refinement}
@@ -82,7 +82,7 @@ Holding the $40 \times 20$ mesh fixed ($\Delta x = 150\ \mathrm{m}$) and selecti
 
 Increasing $C_r$ scales $c_x = g\Delta t^2/\Delta x^2 \propto C_r^2$ quadratically, driving $\lambda_{\max}$ and $\kappa_2(A)$ upward by nearly two orders of magnitude between $C_r = 2$ and $C_r = 20$. At $C_r = 20$, the heterogeneous channel–shelf basin exhibits the highest condition number (`2,403.11`) because deep-channel modes stretch $\lambda_{\max}$ while shallow-shelf modes pin $\lambda_{\min}$ closer to $1.0$ (`1.099` vs. `1.342` in uniform deep water).
 
-![Sensitivity of the operator condition number κ_2(A) and extreme eigenvalues to Courant number C_r and bathymetric heterogeneity.](../../docs/computational_work/figures/en/results/swe_spectral_sensitivity_courant_bathymetry.png)
+![Sensitivity of the operator condition number κ_2(A) and extreme eigenvalues to Courant number C_r and bathymetric heterogeneity.](../../docs/computational_work/figures/pt-BR/results/swe_spectral_sensitivity_courant_bathymetry.png)
 
 ### Influence of Mesh Refinement at Fixed $C_r = 8$ (`Cell 190`) {#influence-of-mesh-refinement-at-fixed-cr-8}
 When $\Delta x$ and $\Delta t$ are refined simultaneously so that $C_r = 8$ remains invariant across $40 \times 20$, $80 \times 40$, and $120 \times 60$, the ratio $\Delta t / \Delta x$ stays constant:

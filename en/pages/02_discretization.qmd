@@ -25,7 +25,7 @@ In the NumPy implementation (`Cells 7–14`), two-dimensional arrays follow row-
 | Longitudinal velocity $u$ / depth $H_u$ | Vertical faces $(x_{i+1/2}, y_j)$ | `(Ny, Nx + 1)` | `(20, 41)` | `(60, 121)` |
 | Transversal velocity $v$ / depth $H_v$ | Horizontal faces $(x_i, y_{j+1/2})$ | `(Ny + 1, Nx)` | `(21, 40)` | `(61, 120)` |
 
-![Coarse (40 × 20, Δx = 150 m) and fine (120 × 60, Δx = 50 m) mesh discretizations resolving the 300 m central channel with 2 and 6 transversal cells, respectively.](../../docs/computational_work/figures/en/swe_mesh_discretization.png)
+![Coarse (40 × 20, Δx = 150 m) and fine (120 × 60, Δx = 50 m) mesh discretizations resolving the 300 m central channel with 2 and 6 transversal cells, respectively.](../../docs/computational_work/figures/pt-BR/swe_mesh_discretization.png)
 
 ## Bathymetric Discretization at Channel–Shelf Interfaces {#bathymetric-discretization-at-channel-shelf-interfaces}
 

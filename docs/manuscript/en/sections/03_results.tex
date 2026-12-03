@@ -30,13 +30,13 @@ Figures~\ref{fig:spectrum-coarse} and~\ref{fig:spectrum-fine} show the complete 
 \centering
 \begin{subfigure}{0.48\textwidth}\centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
-  \includegraphics[width=\textwidth]{../../computational_work/figures/pt-BR/results/swe_full_spectrum_coarse.pdf}%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
 }
 \caption{Grid $40\times20$.}\label{fig:spectrum-coarse}
 \end{subfigure}\hfill
 \begin{subfigure}{0.48\textwidth}\centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
-  \includegraphics[width=\textwidth]{../../computational_work/figures/pt-BR/results/swe_full_spectrum_fine.pdf}%
+  \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
 }
 \caption{Grid $120\times60$.}\label{fig:spectrum-fine}
 \end{subfigure}
@@ -74,7 +74,7 @@ On the coarse grid, PCG-Jacobi reduced the median runtime from 2.910 ms to 1.831
 \begin{figure}[htbp]
 \centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
-  \includegraphics[width=0.98\textwidth]{../../computational_work/figures/pt-BR/results/swe_final_solvers_benchmark_bars.pdf}%
+  \includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
 }
 \caption{Final comparison of the solvers. SSOR achieves a greater reduction in iteration count, whereas Jacobi attains the lowest effective runtime in the NumPy implementation. Source: output from the author's notebook.}
 \label{fig:benchmark}
@@ -107,7 +107,7 @@ Comparing the baseline and corrected implementations showed differences in minim
 \begin{figure}[htbp]
 \centering
 \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{%
-  \includegraphics[width=0.78\textwidth]{../../computational_work/figures/pt-BR/results/casulli_stage58_baseline_vs_corrected_hmin.pdf}%
+  \includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}%
 }
 \caption{Time evolution of the minimum water depth in the baseline and corrected implementations for the three configurations. The corrections change the global minimum only slightly, while eliminating the identified inconsistencies. Source: output from the author's notebook.}
 \label{fig:audit-main}

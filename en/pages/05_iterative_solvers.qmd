@@ -37,9 +37,9 @@ $$
 Sweeping $\omega \in \{0.5, 0.8, 1.0, 1.2, 1.5\}$ and refining over $\omega \in [1.4, 1.8]$ shows dramatic iteration compression relative to `CG` ($229 \to 35$ iterations at $\omega = 1.7$ on the fine grid). However, because each cell $(i, j)$ depends sequentially on $(i-1, j)$ and $(i, j-1)$ during forward/backward sweeps, Python loops prevent SIMD vectorization across grid nodes.
 
 ::: {layout-ncol=2}
-![Residual convergence histories comparing unpreconditioned CG, PCG-Jacobi, and PCG-SSOR.](../../docs/computational_work/figures/en/results/swe_cg_jacobi_ssor_convergence.png)
+![Residual convergence histories comparing unpreconditioned CG, PCG-Jacobi, and PCG-SSOR.](../../docs/computational_work/figures/pt-BR/results/swe_cg_jacobi_ssor_convergence.png)
 
-![Sensitivity of PCG-SSOR iteration count and execution time to over-relaxation parameter ω.](../../docs/computational_work/figures/en/results/swe_ssor_omega_sensitivity.png)
+![Sensitivity of PCG-SSOR iteration count and execution time to over-relaxation parameter ω.](../../docs/computational_work/figures/pt-BR/results/swe_ssor_omega_sensitivity.png)
 :::
 
 ### Batched Thomas Algorithm and ADI Shift Parameter $p$ (`Cells 224–243`)
@@ -83,9 +83,9 @@ $$
 ![Final solver benchmark across coarse and fine meshes contrasting total iteration count against median wall-clock execution time.](../../docs/computational_work/figures/en/results/swe_final_solvers_benchmark_bars.png)
 
 ::: {layout-ncol=2}
-![Convergence duality on the 120 × 60 fine grid: relative residual vs. iteration index (left) and vs. accumulated wall-clock time (right).](../../docs/computational_work/figures/en/results/swe_final_solvers_convergence_duality.png)
+![Convergence duality on the 120 × 60 fine grid: relative residual vs. iteration index (left) and vs. accumulated wall-clock time (right).](../../docs/computational_work/figures/pt-BR/results/swe_final_solvers_convergence_duality.png)
 
-![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../../docs/computational_work/figures/en/results/swe_final_solvers_isotime_tradeoff.png)
+![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../../docs/computational_work/figures/pt-BR/results/swe_final_solvers_isotime_tradeoff.png)
 :::
 
 ## Interactive Solver Benchmark Explorer

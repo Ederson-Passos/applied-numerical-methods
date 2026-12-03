@@ -71,9 +71,9 @@ On western channel-mouth cells ($i = 0$, $y_j \in [1350, 1650]\ \mathrm{m}$), th
 Under lexicographical ordering $p(i, j) = j N_x + i$, the five-point stencil maps to a **block-tridiagonal / pentadiagonal** matrix $A \in \mathbb{R}^{N \times N}$ with bandwidth $N_x$: main diagonal $p$, immediate horizontal neighbors $p \pm 1$, and vertical neighbors $p \pm N_x$.
 
 ::: {layout-ncol=2}
-![Pentadiagonal sparsity pattern on the 40 × 20 coarse grid (800 × 800, 99.39% zeros).](../../docs/computational_work/figures/en/results/matrices/swe_pentadiagonal_matrix_coarse.png)
+![Pentadiagonal sparsity pattern on the 40 × 20 coarse grid (800 × 800, 99.39% zeros).](../../docs/computational_work/figures/pt-BR/results/matrices/swe_pentadiagonal_matrix_coarse.png)
 
-![Pentadiagonal sparsity pattern on the 120 × 60 fine grid (7200 × 7200, 99.93% zeros).](../../docs/computational_work/figures/en/results/matrices/swe_pentadiagonal_matrix_fine.png)
+![Pentadiagonal sparsity pattern on the 120 × 60 fine grid (7200 × 7200, 99.93% zeros).](../../docs/computational_work/figures/pt-BR/results/matrices/swe_pentadiagonal_matrix_fine.png)
 :::
 
 Storing $A$ as a dense matrix requires $\mathcal{O}(N^2)$ memory (`51,840,000` entries $\approx 395.5\ \mathrm{MiB}$ on $120 \times 60$, and over $100\ \mathrm{GiB}$ on $480 \times 240$), whereas over `99.9%` of entries are identically zero. Instead, `implementation.en.ipynb` (`Cells 80–87`) implements a **matrix-free stencil operator** `apply_operator(eta, aP, aE, aW, aN, aS)` that stores only five `(Ny, Nx)` arrays ($5N$ floats) and evaluates $A\mathbf{x}$ in $\mathcal{O}(N)$ vectorized array slices without ever assembling $A$ during hydrodynamic simulations.
@@ -116,7 +116,7 @@ Before proceeding to spectral analysis, Stage 3 validates the complete matrix-fr
 - **Coupled first-step conservation (`Cells 112–114`):** local continuity residuals are $9.077\times 10^{-15}\ \mathrm{m}$ (coarse) and $9.847\times 10^{-14}\ \mathrm{m}$ (fine), with global relative mass conservation errors of $5.595\times 10^{-12}$ and $1.734\times 10^{-11}$.
 
 ::: {layout-ncol=2}
-![Physical mechanism of lateral diffraction and velocity concentration onto the 0.5 m shallow shelf near the western channel mouth corners.](../../docs/computational_work/figures/en/results/swe_shallow_shelf_velocity_concentration.png)
+![Physical mechanism of lateral diffraction and velocity concentration onto the 0.5 m shallow shelf near the western channel mouth corners.](../../docs/computational_work/figures/pt-BR/results/swe_shallow_shelf_velocity_concentration.png)
 
-![Summary of Stage 3 algebraic, manufactured-solution, and first-step conservation verifications on both reference grids.](../../docs/computational_work/figures/en/results/swe_section3_validation_summary.png)
+![Summary of Stage 3 algebraic, manufactured-solution, and first-step conservation verifications on both reference grids.](../../docs/computational_work/figures/pt-BR/results/swe_section3_validation_summary.png)
 :::
