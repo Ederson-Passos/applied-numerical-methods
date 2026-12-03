@@ -26,9 +26,9 @@ $$
 $$
 
 ::: {layout-ncol=2}
-![Algorithmic structure of the matrix-free Conjugate Gradient iteration.](../../docs/computational_work/figures/swe_conjugate_gradient_flow.png)
+![Algorithmic structure of the matrix-free Conjugate Gradient iteration.](../../docs/computational_work/figures/en/swe_conjugate_gradient_flow.png)
 
-![Structural contrast between global 2D pentadiagonal Krylov coupling and 1D tridiagonal ADI directional sweeps.](../../docs/computational_work/figures/swe_adi_vs_pentadiagonal.png)
+![Structural contrast between global 2D pentadiagonal Krylov coupling and 1D tridiagonal ADI directional sweeps.](../../docs/computational_work/figures/en/swe_adi_vs_pentadiagonal.png)
 :::
 
 ## Parameter Tuning and Batched Tridiagonal Vectorization
@@ -37,9 +37,9 @@ $$
 Sweeping $\omega \in \{0.5, 0.8, 1.0, 1.2, 1.5\}$ and refining over $\omega \in [1.4, 1.8]$ shows dramatic iteration compression relative to `CG` ($229 \to 35$ iterations at $\omega = 1.7$ on the fine grid). However, because each cell $(i, j)$ depends sequentially on $(i-1, j)$ and $(i, j-1)$ during forward/backward sweeps, Python loops prevent SIMD vectorization across grid nodes.
 
 ::: {layout-ncol=2}
-![Residual convergence histories comparing unpreconditioned CG, PCG-Jacobi, and PCG-SSOR.](../../docs/computational_work/figures/results/swe_cg_jacobi_ssor_convergence.png)
+![Residual convergence histories comparing unpreconditioned CG, PCG-Jacobi, and PCG-SSOR.](../../docs/computational_work/figures/en/results/swe_cg_jacobi_ssor_convergence.png)
 
-![Sensitivity of PCG-SSOR iteration count and execution time to over-relaxation parameter ω.](../../docs/computational_work/figures/results/swe_ssor_omega_sensitivity.png)
+![Sensitivity of PCG-SSOR iteration count and execution time to over-relaxation parameter ω.](../../docs/computational_work/figures/en/results/swe_ssor_omega_sensitivity.png)
 :::
 
 ### Batched Thomas Algorithm and ADI Shift Parameter $p$ (`Cells 224–243`)
@@ -80,12 +80,12 @@ $$
 - **Wall-clock perspective ($T_{\mathrm{total}}$):** In a high-level array runtime (NumPy on CPU), `PCG-Jacobi` executes its preconditioner in $\sim 90\ \mu\mathrm{s}$ per iteration via contiguous C-level SIMD vectorization, whereas `PCG-SSOR`'s sequential triangular recurrences cost $\sim 13.7\ \mathrm{ms}$ per iteration—making `PCG-SSOR` **$37.4\times$ slower** in total wall-clock time on the fine grid despite requiring four times fewer iterations.
 - **Practical selection for Stage 5:** `PCG-Jacobi` reduces iterations by $32.3\%$ on the fine grid ($229 \to 155$) with virtually zero preconditioner overhead, achieving the fastest median wall-clock time on both reference meshes ($0.001831\ \mathrm{s}$ and $0.013955\ \mathrm{s}$) and serving as the production solver for all 10-cycle hydrodynamic integrations.
 
-![Final solver benchmark across coarse and fine meshes contrasting total iteration count against median wall-clock execution time.](../../docs/computational_work/figures/results/swe_final_solvers_benchmark_bars.png)
+![Final solver benchmark across coarse and fine meshes contrasting total iteration count against median wall-clock execution time.](../../docs/computational_work/figures/en/results/swe_final_solvers_benchmark_bars.png)
 
 ::: {layout-ncol=2}
-![Convergence duality on the 120 × 60 fine grid: relative residual vs. iteration index (left) and vs. accumulated wall-clock time (right).](../../docs/computational_work/figures/results/swe_final_solvers_convergence_duality.png)
+![Convergence duality on the 120 × 60 fine grid: relative residual vs. iteration index (left) and vs. accumulated wall-clock time (right).](../../docs/computational_work/figures/en/results/swe_final_solvers_convergence_duality.png)
 
-![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../../docs/computational_work/figures/results/swe_final_solvers_isotime_tradeoff.png)
+![Iso-time performance map illustrating the trade-off between iteration count N_iter and per-iteration cost T_iter.](../../docs/computational_work/figures/en/results/swe_final_solvers_isotime_tradeoff.png)
 :::
 
 ## Interactive Solver Benchmark Explorer

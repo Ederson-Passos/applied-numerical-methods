@@ -23,7 +23,7 @@ The surface elevation $\eta_{i,j}$ and bathymetry are stored at cell centers; $u
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#staggered-computational-grid}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/02_discretization.html#staggered-computational-grid}{%
   \includegraphics[width=0.88\textwidth]{swe_staggered_grid.pdf}%
 }
 \caption{Staggered grid used in the discretization. Surface elevation is located at cell centers and velocities at faces, with additional dimensions at the boundaries. Source: output from the author's notebook.}
@@ -32,7 +32,7 @@ The surface elevation $\eta_{i,j}$ and bathymetry are stored at cell centers; $u
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/01_mathematical_model.html#physical-domain-bathymetry-and-boundary-conditions}{%
   \includegraphics[width=0.82\textwidth]{swe_bathymetry_fine.pdf}%
 }
 \caption{Bathymetry of the central channel and platform on the fine grid. Velocity faces are assigned depths interpolated from the scalar bathymetry, according to the interface convention implemented. Source: output from the author's notebook.}
@@ -54,13 +54,13 @@ The divergence maps fluxes defined at faces to cell centers:
 \end{equation}
 These operators were verified using linear functions and fluxes with constant divergence. The discrete sum of the divergence was compared with the net boundary flux, verifying the pairwise cancellation of interior fluxes. The finite-difference formulation and the consistency analysis of these approximations fall within the framework of numerical analysis for differential problems \citep{atkinson2009}; the differential calculus underlying the expressions is presented in Courant's mathematical framework \citep{courant1963}.
 
-\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html}{spatial and temporal discretization}.
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/02_discretization.html}{spatial and temporal discretization}.
 
 The western boundary is open only along the channel rows and is assigned the elevation given by \eqref{eq:tide}. At the northern, southern, and eastern walls, and along the western sections outside the channel, the normal velocity is zero. Figure~\ref{fig:forcing-main} records the M$_2$ temporal forcing, and Figure~\ref{fig:bc-main} presents the boundary masks.
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/02_discretization.html#boundary-conditions-on-the-staggered-grid}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/02_discretization.html#boundary-conditions-on-the-staggered-grid}{%
   \includegraphics[width=0.86\textwidth]{swe_tidal_boundary_forcing.pdf}%
 }
 \caption{Prescribed M$_2$ forcing at the open western boundary: amplitude of $0.4\,\mathrm{m}$ and period of 12 h. Source: output from the author's notebook.}
@@ -69,7 +69,7 @@ The western boundary is open only along the channel rows and is assigned the ele
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/01_mathematical_model.html#initial-and-boundary-conditions}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/01_mathematical_model.html#initial-and-boundary-conditions}{%
   \includegraphics[width=0.84\textwidth]{swe_boundary_conditions_map.pdf}%
 }
 \caption{Boundary conditions: an opening along the western section corresponding to the channel and impermeable walls along the remaining parts of the boundary. Source: output from the author's notebook.}
@@ -120,7 +120,7 @@ The off-diagonal coefficients are proportional to $K_u$ and $K_v$ at the corresp
 
 The \emph{matrix-free} representation stores only the five coefficient fields and computes $Ax$ directly. This avoids assembling a dense matrix and is suitable for iterative methods that repeatedly require operator--vector products. This implementation approach is consistent with the treatment of methods for sparse linear systems discussed by Saad \citep{saad2003}.
 
-\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/03_linear_systems.html}{construction and verification of the linear systems}.
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/03_linear_systems.html}{construction and verification of the linear systems}.
 
 \subsection{Algebraic properties and spectral analysis}
 
@@ -140,7 +140,7 @@ For SPD matrices, the spectral condition number is
 \end{equation}
 The analysis was performed by symmetric diagonalization of the reference matrices and by the iterative power, inverse power, and Lanczos methods, the latter using only \emph{matrix-free} applications. The use of Krylov methods for sparse systems and the interpretation of spectral approximations follow Saad's reference framework \citep{saad2003}.
 
-\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html}{spectral analysis}.
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html}{spectral analysis}.
 
 \subsection{Solvers and preconditioners}
 
@@ -151,20 +151,20 @@ M_{\mathrm{SSOR}}=\frac{1}{\omega(2-\omega)}(D+\omega L)D^{-1}(D+\omega U),\qqua
 \end{equation}
 The theory and practice of preconditioning large linear systems are discussed by Benzi; his survey provides the framework for comparing the reduction in iteration count with the operational cost of the preconditioner \citep{benzi2002}. The CG method for conservative semi-implicit discretizations of the SWE on locally refined structured grids is related to the study by Bonaventura and Rosatti \citep{bonaventura2002}; however, the cascadic algorithm from that work was not implemented in this notebook.
 
-\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/05_iterative_solvers.html}{iterative solvers and preconditioning}.
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/05_iterative_solvers.html}{iterative solvers and preconditioning}.
 
 As an alternative, an ADI scheme was constructed from the directional decomposition $A=A_x+A_y$. Each half-step produces independent tridiagonal systems, which are solved using the Thomas algorithm, whose complexity per line is linear in the number of unknowns. The parameter $p$ was varied experimentally. Preconditioning strategies for hyperbolic systems also appear in more recent approaches, such as parallel-in-time solution with characteristic-variable preconditioning; this strategy is not part of the present code \citep{krzysik2025}.
 
-\subsection{Hydrodynamic time stepping, ELM, and Chezy}
+\subsection{Hydrodynamic time stepping, ELM, and Ch\'ezy}
 
-The time-stepping procedure follows this sequence: update the depths at the faces; compute the convective terms using the ELM; evaluate the Chezy coefficient at the known state; assemble and solve \eqref{eq:eta-system}; and recover $u^{k+1}$ and $v^{k+1}$. In the ELM, each arrival point is traced backward to its departure point, and the fields are interpolated bilinearly; the trajectory is integrated in substeps to reduce the risk of crossing solid boundaries. The friction coefficient is
+The time-stepping procedure follows this sequence: update the depths at the faces; compute the convective terms using the ELM; evaluate the Ch\'ezy coefficient at the known state; assemble and solve \eqref{eq:eta-system}; and recover $u^{k+1}$ and $v^{k+1}$. In the ELM, each arrival point is traced backward to its departure point, and the fields are interpolated bilinearly; the trajectory is integrated in substeps to reduce the risk of crossing solid boundaries. The friction coefficient is
 \begin{equation}
 \gamma=\frac{g\sqrt{u^2+v^2}}{C_z^2H},\qquad C_z=80,
 \label{eq:chezy}
 \end{equation}
 with interpolation of the transverse velocity component to the appropriate face. The treatment of convective terms using backward characteristics is consistent with the Eulerian--Lagrangian motivation of the works cited above \citep{casulli1987elm,casulliNotarnicola1988,casulliCheng1990}.
 
-\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{hydrodynamic simulation and methodological audit}.
+\noindent\textit{Supplementary development:} \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{hydrodynamic simulation and methodological audit}.
 
 \subsection{Verification protocol}
 

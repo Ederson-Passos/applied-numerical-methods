@@ -1,5 +1,5 @@
 /**
- * Data-Driven Interactive Scientific Visualizations — Stage 3
+ * Data-Driven Interactive Scientific Visualizations — Bilingual Edition (en / pt-BR)
  * Project: Semi-Implicit Shallow Water Equations — Casulli (1990)
  *
  * Consumes `assets/data/results.json` exclusively via `window.SWEPortal.loadResultsData()`.
@@ -24,6 +24,53 @@
     bgCanvas: "#FAF8F3",
     panelBg: "#FCFBF7"
   };
+
+  function isPt() {
+    if (window.SWEPortal && typeof window.SWEPortal.getLanguage === "function") {
+      return window.SWEPortal.getLanguage() === "pt-BR";
+    }
+    var p = window.location.pathname || "";
+    if (p.indexOf("/pt-BR/") !== -1 || /\/pt-BR$/.test(p)) return true;
+    var docLang = (document.documentElement.getAttribute("lang") || "").toLowerCase();
+    return docLang.indexOf("pt") === 0;
+  }
+
+  function tr(enText, ptText) {
+    return isPt() ? ptText : enText;
+  }
+
+  function fmtInt(n) {
+    return Number(n).toLocaleString(isPt() ? "pt-BR" : "en-US");
+  }
+
+  function localizeBathyName(raw) {
+    if (!isPt()) return raw;
+    var map = {
+      "Uniform (0.5 m)": "Uniforme (0,5 m)",
+      "Uniform (5.0 m)": "Uniforme (5,0 m)",
+      "Heterogeneous channel": "Canal heterogêneo"
+    };
+    return map[raw] || raw;
+  }
+
+  function localizeGridName(raw) {
+    if (!isPt()) return raw;
+    var map = {
+      "Coarse (40x20)": "Malha grossa (40×20)",
+      "Fine (120x60)": "Malha fina (120×60)"
+    };
+    return map[raw] || raw;
+  }
+
+  function localizeHydroConfig(raw) {
+    if (!isPt()) return raw;
+    var map = {
+      "Coarse (40x20, dt=60 s, tau=30 s)": "Grossa (40×20, Δt=60 s, τ=30 s)",
+      "Coarse (40x20, dt=360 s, tau=30 s)": "Grossa (40×20, Δt=360 s, τ=30 s)",
+      "Fine (120x60, dt=60 s, tau=15 s)": "Fina (120×60, Δt=60 s, τ=15 s)"
+    };
+    return map[raw] || raw;
+  }
 
   var plotlyPromise = null;
 
@@ -56,6 +103,7 @@
   function baseLayout(opts) {
     return Object.assign(
       {
+        separators: isPt() ? ",." : ".,",
         font: {
           family: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           size: 12,
@@ -149,8 +197,9 @@
         var rows = records.filter(function (r) {
           return r.bathymetry === bathy;
         });
+        var dispName = localizeBathyName(bathy);
         return {
-          name: bathy,
+          name: dispName,
           type: "scatter",
           mode: "lines+markers",
           x: rows.map(function (r) { return r.Cr; }),
@@ -160,23 +209,34 @@
           customdata: rows.map(function (r) {
             return [r.dt_s, r.lambda_min, r.lambda_max];
           }),
-          hovertemplate:
-            "<b>" + bathy + "</b><br>" +
-            "Courant number C<sub>r</sub>: %{x}<br>" +
-            "Time step Δt: %{customdata[0]:.4f} s<br>" +
-            "λ<sub>min</sub>: %{customdata[1]:.6f}<br>" +
-            "λ<sub>max</sub>: %{customdata[2]:.4f}<br>" +
-            "Condition number κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
+          hovertemplate: isPt()
+            ? "<b>" + dispName + "</b><br>" +
+              "Número de Courant C<sub>r</sub>: %{x}<br>" +
+              "Passo de tempo Δt: %{customdata[0]:.4f} s<br>" +
+              "λ<sub>min</sub>: %{customdata[1]:.6f}<br>" +
+              "λ<sub>max</sub>: %{customdata[2]:.4f}<br>" +
+              "Número de condição κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
+            : "<b>" + dispName + "</b><br>" +
+              "Courant number C<sub>r</sub>: %{x}<br>" +
+              "Time step Δt: %{customdata[0]:.4f} s<br>" +
+              "λ<sub>min</sub>: %{customdata[1]:.6f}<br>" +
+              "λ<sub>max</sub>: %{customdata[2]:.4f}<br>" +
+              "Condition number κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
         };
       });
 
       var layout = baseLayout({
-        xaxis: axisDefaults("Courant number C<sub>r</sub>", {
-          tickvals: [2, 8, 20]
-        }),
-        yaxis: axisDefaults("Spectral condition number κ<sub>2</sub>(A)", {
-          type: useLog ? "log" : "linear"
-        })
+        xaxis: axisDefaults(
+          tr("Courant number C<sub>r</sub>", "Número de Courant C<sub>r</sub>"),
+          { tickvals: [2, 8, 20] }
+        ),
+        yaxis: axisDefaults(
+          tr(
+            "Spectral condition number κ<sub>2</sub>(A)",
+            "Número de condição espectral κ<sub>2</sub>(A)"
+          ),
+          { type: useLog ? "log" : "linear" }
+        )
       });
 
       window.Plotly.react(container, traces, layout, plotConfig());
@@ -191,7 +251,10 @@
   function initSpectralRefinement(container, data) {
     var rows = data.spectral_mesh_refinement_fixed_cr8.records;
     var trace = {
-      name: "Heterogeneous channel (Cr = 8)",
+      name: tr(
+        "Heterogeneous channel (Cr = 8)",
+        "Canal heterogêneo (Cr = 8)"
+      ),
       type: "scatter",
       mode: "lines+markers+text",
       x: rows.map(function (r) { return r.cells; }),
@@ -204,23 +267,35 @@
       customdata: rows.map(function (r) {
         return [r.nx + "×" + r.ny, r.dx_m, r.dt_s, r.lambda_min, r.lambda_max];
       }),
-      hovertemplate:
-        "<b>Mesh %{customdata[0]}</b> (%{x:,} cells)<br>" +
-        "Resolution Δx = %{customdata[1]:.1f} m | Δt = %{customdata[2]:.3f} s<br>" +
-        "λ<sub>min</sub>: %{customdata[3]:.6f}<br>" +
-        "λ<sub>max</sub>: %{customdata[4]:.4f}<br>" +
-        "Condition number κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
+      hovertemplate: isPt()
+        ? "<b>Malha %{customdata[0]}</b> (%{x:,} células)<br>" +
+          "Resolução Δx = %{customdata[1]:.1f} m | Δt = %{customdata[2]:.3f} s<br>" +
+          "λ<sub>min</sub>: %{customdata[3]:.6f}<br>" +
+          "λ<sub>max</sub>: %{customdata[4]:.4f}<br>" +
+          "Número de condição κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
+        : "<b>Mesh %{customdata[0]}</b> (%{x:,} cells)<br>" +
+          "Resolution Δx = %{customdata[1]:.1f} m | Δt = %{customdata[2]:.3f} s<br>" +
+          "λ<sub>min</sub>: %{customdata[3]:.6f}<br>" +
+          "λ<sub>max</sub>: %{customdata[4]:.4f}<br>" +
+          "Condition number κ<sub>2</sub>(A): <b>%{y:.4f}</b><extra></extra>"
     };
 
     var layout = baseLayout({
       showlegend: false,
-      xaxis: axisDefaults("Number of grid cells N", {
-        tickvals: rows.map(function (r) { return r.cells; }),
-        ticktext: rows.map(function (r) { return r.cells.toLocaleString("en-US"); })
-      }),
-      yaxis: axisDefaults("Condition number κ<sub>2</sub>(A) at fixed C<sub>r</sub> = 8", {
-        range: [400, 520]
-      })
+      xaxis: axisDefaults(
+        tr("Number of grid cells N", "Número de células da malha N"),
+        {
+          tickvals: rows.map(function (r) { return r.cells; }),
+          ticktext: rows.map(function (r) { return fmtInt(r.cells); })
+        }
+      ),
+      yaxis: axisDefaults(
+        tr(
+          "Condition number κ<sub>2</sub>(A) at fixed C<sub>r</sub> = 8",
+          "Número de condição κ<sub>2</sub>(A) para C<sub>r</sub> = 8 fixo"
+        ),
+        { range: [400, 520] }
+      )
     });
 
     window.Plotly.react(container, [trace], layout, plotConfig());
@@ -249,29 +324,37 @@
       s.fine.jacobi_scaled_kappa2
     ];
 
+    var coarseLegend = tr("Coarse (40×20, N = 800)", "Grossa (40×20, N = 800)");
+    var fineLegend = tr("Fine (120×60, N = 7,200)", "Fina (120×60, N = 7.200)");
+
     var traces = [
       {
-        name: "Coarse (40×20, N = 800)",
+        name: coarseLegend,
         type: "bar",
         x: labels,
         y: coarseVals,
         marker: { color: PALETTE.cerulean },
-        hovertemplate: "<b>Coarse (40×20)</b><br>%{x}: <b>%{y:.6f}</b><extra></extra>"
+        hovertemplate: "<b>" + coarseLegend + "</b><br>%{x}: <b>%{y:.6f}</b><extra></extra>"
       },
       {
-        name: "Fine (120×60, N = 7,200)",
+        name: fineLegend,
         type: "bar",
         x: labels,
         y: fineVals,
         marker: { color: PALETTE.navy },
-        hovertemplate: "<b>Fine (120×60)</b><br>%{x}: <b>%{y:.6f}</b><extra></extra>"
+        hovertemplate: "<b>" + fineLegend + "</b><br>%{x}: <b>%{y:.6f}</b><extra></extra>"
       }
     ];
 
     var layout = baseLayout({
       barmode: "group",
-      xaxis: axisDefaults("Dimensionless spectral quantity"),
-      yaxis: axisDefaults("Value (log scale)", { type: "log" })
+      xaxis: axisDefaults(
+        tr("Dimensionless spectral quantity", "Grandeza espectral adimensional")
+      ),
+      yaxis: axisDefaults(
+        tr("Value (log scale)", "Valor (escala logarítmica)"),
+        { type: "log" }
+      )
     });
 
     window.Plotly.react(container, traces, layout, plotConfig());
@@ -295,10 +378,10 @@
 
     function renderAll() {
       var selectedGrid = gridSelect ? gridSelect.value : "Fine (120x60)";
+      var dispGrid = localizeGridName(selectedGrid);
       var rows = records.filter(function (r) {
         return r.grid === selectedGrid;
       });
-      // Reverse order so CG appears at top of horizontal bar chart
       var ordered = rows.slice().reverse();
       var names = ordered.map(function (r) { return r.solver; });
       var colors = ordered.map(function (r) { return solverColors[r.solver] || PALETTE.navy; });
@@ -313,17 +396,24 @@
               y: names,
               x: ordered.map(function (r) { return r.iterations; }),
               marker: { color: colors },
-              text: ordered.map(function (r) { return r.iterations + " iter"; }),
+              text: ordered.map(function (r) {
+                return r.iterations + (isPt() ? " iter." : " iter");
+              }),
               textposition: "auto",
               hovertemplate:
-                "<b>%{y}</b> (" + selectedGrid + ")<br>" +
-                "Iterations: <b>%{x}</b><extra></extra>"
+                "<b>%{y}</b> (" + dispGrid + ")<br>" +
+                tr("Iterations", "Iterações") + ": <b>%{x}</b><extra></extra>"
             }
           ],
           baseLayout({
             showlegend: false,
             margin: { t: 24, r: 24, b: 52, l: 105 },
-            xaxis: axisDefaults("Iterations to convergence (tol = 10<sup>-10</sup>)"),
+            xaxis: axisDefaults(
+              tr(
+                "Iterations to convergence (tol = 10<sup>-10</sup>)",
+                "Iterações até a convergência (tol = 10<sup>-10</sup>)"
+              )
+            ),
             yaxis: axisDefaults("")
           }),
           plotConfig()
@@ -342,17 +432,27 @@
               x: ordered.map(function (r) { return r.median_time_s; }),
               marker: { color: colors },
               customdata: ordered.map(function (r) { return [r.std_time_s, r.iterations]; }),
-              hovertemplate:
-                "<b>%{y}</b> (" + selectedGrid + ")<br>" +
-                "Median wall-clock time: <b>%{x:.6f} s</b><br>" +
-                "Standard deviation: ±%{customdata[0]:.6f} s<br>" +
-                "Iterations: %{customdata[1]}<extra></extra>"
+              hovertemplate: isPt()
+                ? "<b>%{y}</b> (" + dispGrid + ")<br>" +
+                  "Tempo mediano de execução: <b>%{x:.6f} s</b><br>" +
+                  "Desvio-padrão: ±%{customdata[0]:.6f} s<br>" +
+                  "Iterações: %{customdata[1]}<extra></extra>"
+                : "<b>%{y}</b> (" + dispGrid + ")<br>" +
+                  "Median wall-clock time: <b>%{x:.6f} s</b><br>" +
+                  "Standard deviation: ±%{customdata[0]:.6f} s<br>" +
+                  "Iterations: %{customdata[1]}<extra></extra>"
             }
           ],
           baseLayout({
             showlegend: false,
             margin: { t: 24, r: 24, b: 52, l: 105 },
-            xaxis: axisDefaults("Median execution time (s, log scale)", { type: "log" }),
+            xaxis: axisDefaults(
+              tr(
+                "Median execution time (s, log scale)",
+                "Tempo mediano de execução (s, escala log)"
+              ),
+              { type: "log" }
+            ),
             yaxis: axisDefaults("")
           }),
           plotConfig()
@@ -365,24 +465,33 @@
           containers.residuals,
           [
             {
-              name: "Final relative residual",
+              name: tr("Final relative residual", "Resíduo relativo final"),
               type: "bar",
               x: rows.map(function (r) { return r.solver; }),
               y: rows.map(function (r) { return r.rel_residual; }),
               marker: { color: rows.map(function (r) { return solverColors[r.solver] || PALETTE.navy; }) },
-              hovertemplate:
-                "<b>%{x}</b> (" + selectedGrid + ")<br>" +
-                "Relative residual: <b>%{y:.3e}</b><br>" +
-                "Criterion (≤ 1e-10): Satisfied<extra></extra>"
+              hovertemplate: isPt()
+                ? "<b>%{x}</b> (" + dispGrid + ")<br>" +
+                  "Resíduo relativo: <b>%{y:.3e}</b><br>" +
+                  "Critério (≤ 1e-10): Atendido<extra></extra>"
+                : "<b>%{x}</b> (" + dispGrid + ")<br>" +
+                  "Relative residual: <b>%{y:.3e}</b><br>" +
+                  "Criterion (≤ 1e-10): Satisfied<extra></extra>"
             }
           ],
           baseLayout({
             showlegend: false,
-            xaxis: axisDefaults("Solver"),
-            yaxis: axisDefaults("Final relative residual (log scale)", {
-              type: "log",
-              range: [-11.5, -9.5]
-            }),
+            xaxis: axisDefaults(tr("Solver", "Solucionador")),
+            yaxis: axisDefaults(
+              tr(
+                "Final relative residual (log scale)",
+                "Resíduo relativo final (escala log)"
+              ),
+              {
+                type: "log",
+                range: [-11.5, -9.5]
+              }
+            ),
             shapes: [
               {
                 type: "line",
@@ -433,40 +542,52 @@
           ? records
           : records.filter(function (r) { return r.configuration === selected; });
 
-      var xLabels = rows.map(function (r) { return r.configuration; });
+      var xLabels = rows.map(function (r) { return localizeHydroConfig(r.configuration); });
       var traces = [
         {
-          name: "Baseline H<sub>min</sub> (m)",
+          name: tr("Baseline H<sub>min</sub> (m)", "H<sub>min</sub> baseline (m)"),
           type: "bar",
           x: xLabels,
           y: rows.map(function (r) { return r.hmin_baseline_m; }),
           marker: { color: PALETTE.cerulean },
           customdata: rows.map(function (r) { return [r.hmin_diff_mm]; }),
-          hovertemplate:
-            "<b>%{x}</b><br>" +
-            "Baseline H<sub>min</sub>: <b>%{y:.6f} m</b><br>" +
-            "Audit difference: %{customdata[0]:.3f} mm<extra></extra>"
+          hovertemplate: isPt()
+            ? "<b>%{x}</b><br>" +
+              "H<sub>min</sub> baseline: <b>%{y:.6f} m</b><br>" +
+              "Diferença da auditoria: %{customdata[0]:.3f} mm<extra></extra>"
+            : "<b>%{x}</b><br>" +
+              "Baseline H<sub>min</sub>: <b>%{y:.6f} m</b><br>" +
+              "Audit difference: %{customdata[0]:.3f} mm<extra></extra>"
         },
         {
-          name: "Corrected H<sub>min</sub> (m)",
+          name: tr("Corrected H<sub>min</sub> (m)", "H<sub>min</sub> corrigido (m)"),
           type: "bar",
           x: xLabels,
           y: rows.map(function (r) { return r.hmin_corrected_m; }),
           marker: { color: PALETTE.navy },
           customdata: rows.map(function (r) { return [r.hmin_diff_mm]; }),
-          hovertemplate:
-            "<b>%{x}</b><br>" +
-            "Corrected H<sub>min</sub>: <b>%{y:.6f} m</b><br>" +
-            "Audit difference: %{customdata[0]:.3f} mm<extra></extra>"
+          hovertemplate: isPt()
+            ? "<b>%{x}</b><br>" +
+              "H<sub>min</sub> corrigido: <b>%{y:.6f} m</b><br>" +
+              "Diferença da auditoria: %{customdata[0]:.3f} mm<extra></extra>"
+            : "<b>%{x}</b><br>" +
+              "Corrected H<sub>min</sub>: <b>%{y:.6f} m</b><br>" +
+              "Audit difference: %{customdata[0]:.3f} mm<extra></extra>"
         }
       ];
 
       var layout = baseLayout({
         barmode: "group",
-        xaxis: axisDefaults("Audited 120 h configuration"),
-        yaxis: axisDefaults("Minimum total water depth H<sub>min</sub> (m)", {
-          range: [0.068, 0.08]
-        })
+        xaxis: axisDefaults(
+          tr("Audited 120 h configuration", "Configuração auditada de 120 h")
+        ),
+        yaxis: axisDefaults(
+          tr(
+            "Minimum total water depth H<sub>min</sub> (m)",
+            "Profundidade total mínima H<sub>min</sub> (m)"
+          ),
+          { range: [0.068, 0.08] }
+        )
       });
 
       window.Plotly.react(container, traces, layout, plotConfig());
@@ -483,19 +604,23 @@
 
     var metrics = {
       rel_mass_error: {
-        label: "Relative global mass balance error (dimensionless)",
+        en: "Relative global mass balance error (dimensionless)",
+        pt: "Erro relativo global de conservação de massa (adimensional)",
         color: PALETTE.navy
       },
       max_continuity_residual_m: {
-        label: "Maximum local continuity residual (m)",
+        en: "Maximum local continuity residual (m)",
+        pt: "Resíduo máximo de continuidade local (m)",
         color: PALETTE.cerulean
       },
       rel_linear_residual: {
-        label: "Maximum linear solver relative residual (dimensionless)",
+        en: "Maximum linear solver relative residual (dimensionless)",
+        pt: "Resíduo relativo máximo do solver linear (adimensional)",
         color: PALETTE.teal
       },
       periodicity_eta_120_vs_108_m: {
-        label: "10th-cycle periodicity max |η(120 h) − η(108 h)| (m)",
+        en: "10th-cycle periodicity max |η(120 h) − η(108 h)| (m)",
+        pt: "Periodicidade no 10º ciclo máx. |η(120 h) − η(108 h)| (m)",
         color: PALETTE.terracotta
       }
     };
@@ -503,21 +628,24 @@
     function render() {
       var key = select ? select.value : "rel_mass_error";
       var meta = metrics[key] || metrics.rel_mass_error;
+      var lbl = tr(meta.en, meta.pt);
 
       var trace = {
         type: "bar",
-        x: records.map(function (r) { return r.configuration; }),
+        x: records.map(function (r) { return localizeHydroConfig(r.configuration); }),
         y: records.map(function (r) { return r[key]; }),
         marker: { color: meta.color },
         hovertemplate:
           "<b>%{x}</b><br>" +
-          meta.label + ": <b>%{y:.3e}</b><extra></extra>"
+          lbl + ": <b>%{y:.3e}</b><extra></extra>"
       };
 
       var layout = baseLayout({
         showlegend: false,
-        xaxis: axisDefaults("Audited 120 h configuration"),
-        yaxis: axisDefaults(meta.label, { type: "log" })
+        xaxis: axisDefaults(
+          tr("Audited 120 h configuration", "Configuração auditada de 120 h")
+        ),
+        yaxis: axisDefaults(lbl, { type: "log" })
       });
 
       window.Plotly.react(container, [trace], layout, plotConfig());
@@ -534,9 +662,13 @@
   function initJaxScalability(container, data) {
     var rows = data.jax_cpu_scalability.records;
     var exponent = data.jax_cpu_scalability.empirical_loglog_exponent;
+    var expStr = isPt() ? String(exponent).replace(".", ",") : String(exponent);
 
     var trace = {
-      name: "JAX CPU (float64, empirical exponent ≈ " + exponent + ")",
+      name: tr(
+        "JAX CPU (float64, empirical exponent ≈ " + expStr + ")",
+        "JAX CPU (float64, expoente empírico ≈ " + expStr + ")"
+      ),
       type: "scatter",
       mode: "lines+markers+text",
       x: rows.map(function (r) { return r.cells; }),
@@ -549,16 +681,32 @@
       customdata: rows.map(function (r) {
         return [r.nx + "×" + r.ny, r.dx_m, r.jax_compile_plus_run_s, r.jax_warm_12steps_s];
       }),
-      hovertemplate:
-        "<b>Mesh %{customdata[0]}</b> (%{x:,} cells, Δx = %{customdata[1]:.1f} m)<br>" +
-        "JAX time per step: <b>%{y:.6f} s</b><br>" +
-        "Warmed 12-step run: %{customdata[3]:.6f} s<br>" +
-        "Compile + run: %{customdata[2]:.4f} s<extra></extra>"
+      hovertemplate: isPt()
+        ? "<b>Malha %{customdata[0]}</b> (%{x:,} células, Δx = %{customdata[1]:.1f} m)<br>" +
+          "Tempo JAX por passo: <b>%{y:.6f} s</b><br>" +
+          "Execução aquecida (12 passos): %{customdata[3]:.6f} s<br>" +
+          "Compilação + execução: %{customdata[2]:.4f} s<extra></extra>"
+        : "<b>Mesh %{customdata[0]}</b> (%{x:,} cells, Δx = %{customdata[1]:.1f} m)<br>" +
+          "JAX time per step: <b>%{y:.6f} s</b><br>" +
+          "Warmed 12-step run: %{customdata[3]:.6f} s<br>" +
+          "Compile + run: %{customdata[2]:.4f} s<extra></extra>"
     };
 
     var layout = baseLayout({
-      xaxis: axisDefaults("Number of grid cells N (log scale)", { type: "log" }),
-      yaxis: axisDefaults("JAX CPU time per step (s, log scale)", { type: "log" })
+      xaxis: axisDefaults(
+        tr(
+          "Number of grid cells N (log scale)",
+          "Número de células da malha N (escala log)"
+        ),
+        { type: "log" }
+      ),
+      yaxis: axisDefaults(
+        tr(
+          "JAX CPU time per step (s, log scale)",
+          "Tempo por passo em JAX CPU (s, escala log)"
+        ),
+        { type: "log" }
+      )
     });
 
     window.Plotly.react(container, [trace], layout, plotConfig());
@@ -567,40 +715,55 @@
 
   function initNumpyVsJax(container, data) {
     var rows = data.jax_cpu_scalability.records;
-    var labels = rows.map(function (r) { return r.nx + "×" + r.ny + " (" + r.cells.toLocaleString("en-US") + ")"; });
+    var labels = rows.map(function (r) {
+      return r.nx + "×" + r.ny + " (" + fmtInt(r.cells) + ")";
+    });
 
     var traces = [
       {
-        name: "NumPy 12 steps (s)",
+        name: tr("NumPy 12 steps (s)", "NumPy 12 passos (s)"),
         type: "bar",
         x: labels,
         y: rows.map(function (r) { return r.numpy_12steps_s; }),
         marker: { color: PALETTE.terracotta },
-        hovertemplate: "<b>%{x}</b><br>NumPy 12 steps: <b>%{y:.6f} s</b><extra></extra>"
+        hovertemplate: isPt()
+          ? "<b>%{x}</b><br>NumPy (12 passos): <b>%{y:.6f} s</b><extra></extra>"
+          : "<b>%{x}</b><br>NumPy 12 steps: <b>%{y:.6f} s</b><extra></extra>"
       },
       {
-        name: "JAX CPU warmed 12 steps (s)",
+        name: tr("JAX CPU warmed 12 steps (s)", "JAX CPU aquecido 12 passos (s)"),
         type: "bar",
         x: labels,
         y: rows.map(function (r) { return r.jax_warm_12steps_s; }),
         marker: { color: PALETTE.navy },
         customdata: rows.map(function (r) {
-          return [r.speedup_numpy_over_jax ? r.speedup_numpy_over_jax.toFixed(2) + "x" : "NumPy unavailable"];
+          var sp = r.speedup_numpy_over_jax
+            ? (isPt()
+                ? r.speedup_numpy_over_jax.toFixed(2).replace(".", ",") + "×"
+                : r.speedup_numpy_over_jax.toFixed(2) + "×")
+            : tr("NumPy unavailable", "NumPy não avaliado");
+          return [sp];
         }),
-        hovertemplate:
-          "<b>%{x}</b><br>" +
-          "JAX 12 steps: <b>%{y:.6f} s</b><br>" +
-          "Speedup: %{customdata[0]}<extra></extra>"
+        hovertemplate: isPt()
+          ? "<b>%{x}</b><br>" +
+            "JAX (12 passos): <b>%{y:.6f} s</b><br>" +
+            "Speedup: %{customdata[0]}<extra></extra>"
+          : "<b>%{x}</b><br>" +
+            "JAX 12 steps: <b>%{y:.6f} s</b><br>" +
+            "Speedup: %{customdata[0]}<extra></extra>"
       }
     ];
 
     var annotations = [];
     rows.forEach(function (r, idx) {
       if (r.speedup_numpy_over_jax !== null) {
+        var spNum = isPt()
+          ? r.speedup_numpy_over_jax.toFixed(2).replace(".", ",")
+          : r.speedup_numpy_over_jax.toFixed(2);
         annotations.push({
           x: labels[idx],
           y: Math.log10(Math.max(r.numpy_12steps_s, r.jax_warm_12steps_s)) + 0.18,
-          text: r.speedup_numpy_over_jax.toFixed(2) + "× speedup",
+          text: spNum + "× speedup",
           showarrow: false,
           font: { size: 11, color: PALETTE.navy }
         });
@@ -608,7 +771,7 @@
         annotations.push({
           x: labels[idx],
           y: Math.log10(r.jax_warm_12steps_s) + 0.22,
-          text: "NumPy: not run",
+          text: tr("NumPy: not run", "NumPy: não executado"),
           showarrow: false,
           font: { size: 10, color: PALETTE.muted }
         });
@@ -617,8 +780,16 @@
 
     var layout = baseLayout({
       barmode: "group",
-      xaxis: axisDefaults("Grid resolution (cells)"),
-      yaxis: axisDefaults("12-step execution time (s, log scale)", { type: "log" }),
+      xaxis: axisDefaults(
+        tr("Grid resolution (cells)", "Resolução da malha (células)")
+      ),
+      yaxis: axisDefaults(
+        tr(
+          "12-step execution time (s, log scale)",
+          "Tempo de execução para 12 passos (s, escala log)"
+        ),
+        { type: "log" }
+      ),
       annotations: annotations
     });
 
@@ -635,17 +806,27 @@
       x: labels,
       y: rows.map(function (r) { return r.state_memory_mib; }),
       marker: { color: PALETTE.teal },
-      text: rows.map(function (r) { return r.state_memory_mib.toFixed(4) + " MiB"; }),
+      text: rows.map(function (r) {
+        var s = r.state_memory_mib.toFixed(4);
+        return (isPt() ? s.replace(".", ",") : s) + " MiB";
+      }),
       textposition: "auto",
-      hovertemplate:
-        "<b>%{x}</b><br>" +
-        "Primary state arrays (η, u, v): <b>%{y:.6f} MiB</b><extra></extra>"
+      hovertemplate: isPt()
+        ? "<b>%{x}</b><br>" +
+          "Arranjos primários de estado (η, u, v): <b>%{y:.6f} MiB</b><extra></extra>"
+        : "<b>%{x}</b><br>" +
+          "Primary state arrays (η, u, v): <b>%{y:.6f} MiB</b><extra></extra>"
     };
 
     var layout = baseLayout({
       showlegend: false,
-      xaxis: axisDefaults("Grid resolution"),
-      yaxis: axisDefaults("State-array memory footprint (MiB)")
+      xaxis: axisDefaults(tr("Grid resolution", "Resolução da malha")),
+      yaxis: axisDefaults(
+        tr(
+          "State-array memory footprint (MiB)",
+          "Consumo de memória dos arranjos de estado (MiB)"
+        )
+      )
     });
 
     window.Plotly.react(container, [trace], layout, plotConfig());
@@ -661,7 +842,14 @@
 
     if (!window.SWEPortal || typeof window.SWEPortal.loadResultsData !== "function") {
       chartNodes.forEach(function (node) {
-        setStatus(node, "Data loader unavailable; static figures and tables remain below.", true);
+        setStatus(
+          node,
+          tr(
+            "Data loader unavailable; static figures and tables remain below.",
+            "Carregador de dados indisponível; figuras estáticas e tabelas permanecem abaixo."
+          ),
+          true
+        );
       });
       return;
     }
@@ -697,12 +885,14 @@
         if (byKey["jax-memory"]) initJaxMemory(byKey["jax-memory"], data);
       })
       .catch(function (err) {
+        var reason = err && err.message ? err.message : tr("offline or blocked asset", "ativo bloqueado ou offline");
         chartNodes.forEach(function (node) {
           setStatus(
             node,
-            "Interactive chart could not be initialized (" +
-              (err && err.message ? err.message : "offline or blocked asset") +
-              "). Static figures and tables remain available.",
+            tr(
+              "Interactive chart could not be initialized (" + reason + "). Static figures and tables remain available.",
+              "Não foi possível inicializar o gráfico interativo (" + reason + "). As figuras estáticas e tabelas permanecem disponíveis."
+            ),
             true
           );
         });

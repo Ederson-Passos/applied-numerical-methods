@@ -33,6 +33,7 @@ Outputs:
 """
 
 import glob
+import os
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -546,7 +547,7 @@ def draw_basin_state(ax, orig, mode="high"):
                           mutation_scale=8.5, ls="-", zorder=21.5)
 
 
-def draw_tidal_piston_gauge(ax, x0, y0, w, h, mode="high", zorder=22):
+def draw_tidal_piston_gauge(ax, x0, y0, w, h, mode="high", is_en=False, zorder=22):
     """
     Draw a crisp coastal-engineering M_2 Tidal Harmonic Gauge (z_borda(t) over 12 h)
     to the left of each basin, highlighting either the High Tide crest (+0.4 m)
@@ -573,7 +574,7 @@ def draw_tidal_piston_gauge(ax, x0, y0, w, h, mode="high", zorder=22):
         xp = x0 + 0.16 + 0.25 * (w - 0.32)
         yp = ym + amp_y
         col_hl = PALETTE["z_node"]
-        lbl_pt = r"$+0{,}4\text{ m}$"
+        lbl_pt = r"$+0.4\text{ m}$" if is_en else r"$+0{,}4\text{ m}$"
         va_pt = "bottom"
         dy_pt = 0.05
     else:
@@ -581,7 +582,7 @@ def draw_tidal_piston_gauge(ax, x0, y0, w, h, mode="high", zorder=22):
         xp = x0 + 0.16 + 0.75 * (w - 0.32)
         yp = ym - amp_y
         col_hl = PALETTE["terracotta"]
-        lbl_pt = r"$-0{,}4\text{ m}$"
+        lbl_pt = r"$-0.4\text{ m}$" if is_en else r"$-0{,}4\text{ m}$"
         va_pt = "top"
         dy_pt = -0.05
 
@@ -602,13 +603,31 @@ def draw_tidal_piston_gauge(ax, x0, y0, w, h, mode="high", zorder=22):
 
     crisp_text(
         ax, x0 + 0.5 * w, y0 + h + 0.08,
-        r"Pistão de Maré $M_2$ ($T = 12\text{ h}$)",
+        r"$M_2$ Tidal Piston ($T = 12\text{ h}$)" if is_en else r"Pistão de Maré $M_2$ ($T = 12\text{ h}$)",
         color=PALETTE["ink_primary"], stroke_w=0.16,
         fontsize=8.1, fontweight="bold", ha="center", va="bottom", zorder=zorder + 4
     )
 
 
-def build_figure():
+def _resolve_locale_and_out_dir(lang=None):
+    env_lang = os.environ.get("SWE_LOCALE", "").strip()
+    base_dir = Path(__file__).resolve().parent.parent / "figures"
+    if lang is not None:
+        lang_eff = "en" if lang == "en" else "pt-BR"
+        out_dir = base_dir / lang_eff
+    elif env_lang in ("en", "pt-BR"):
+        lang_eff = env_lang
+        out_dir = base_dir / lang_eff
+    else:
+        lang_eff = "pt-BR"
+        out_dir = base_dir
+    return lang_eff, out_dir
+
+
+def build_figure(lang=None):
+    lang_eff, out_dir = _resolve_locale_and_out_dir(lang)
+    is_en = lang_eff == "en"
+
     # Generous two-tier vertical coastal-engineering monograph layout
     fig, ax = plt.subplots(figsize=(15.6, 12.8), dpi=300)
     fig.patch.set_facecolor(PALETTE["bg_canvas"])
@@ -661,7 +680,11 @@ def build_figure():
 
     crisp_text(
         ax, x_sun_M, y_sun_M - 0.34,
-        r"Ciclo Semidiurno $M_2$: $T = 12\text{ h}$ ($720$ passos de $\Delta t = 60\text{ s}$) — Pistão lento na fronteira aberta",
+        (
+            r"$M_2$ Semidiurnal Cycle: $T = 12\text{ h}$ ($720$ steps of $\Delta t = 60\text{ s}$) — Slow piston at the open tidal boundary"
+            if is_en
+            else r"Ciclo Semidiurno $M_2$: $T = 12\text{ h}$ ($720$ passos de $\Delta t = 60\text{ s}$) — Pistão lento na fronteira aberta"
+        ),
         color=PALETTE["amber_sun"], stroke_w=0.16, bg_clear=True, pad=0.05,
         fontsize=8.6, fontweight="bold", fontstyle="italic", ha="center", va="top", zorder=26
     )
@@ -674,20 +697,23 @@ def build_figure():
     # Stage A Header Title (upper-left of Top Basin)
     crisp_text(
         ax, -6.75, 6.08,
-        r"1. Maré Alta / Enchente ($z = +0{,}4\text{ m}$)",
+        r"1. High Tide / Flood ($z = +0.4\text{ m}$)" if is_en else r"1. Maré Alta / Enchente ($z = +0{,}4\text{ m}$)",
         color=PALETTE["navy_deep"], stroke_w=0.20,
         fontsize=10.6, fontweight="bold", ha="left", va="bottom", zorder=28
     )
     crisp_text(
         ax, -6.75, 5.82,
-        "Entrada rápida pelo canal profundo\n"
-        "e transbordamento para as planícies",
+        (
+            "Rapid inflow along the deep channel\nand lateral overflow onto the shelves"
+            if is_en
+            else "Entrada rápida pelo canal profundo\ne transbordamento para as planícies"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.14,
         fontsize=8.5, fontstyle="italic", ha="left", va="top", linespacing=1.20, zorder=28
     )
 
     # Tidal Piston Gauge for High Tide (elevated in left margin with wide clearance!)
-    draw_tidal_piston_gauge(ax, x0=-6.75, y0=3.92, w=2.35, h=1.26, mode="high")
+    draw_tidal_piston_gauge(ax, x0=-6.75, y0=3.92, w=2.35, h=1.26, mode="high", is_en=is_en)
 
     # Piston Push Arrow from Gauge toward Channel Entrance
     p_mouth_top = proj_at(xc_mid, 0.0, 0.14, ORIG_TOP)
@@ -698,7 +724,7 @@ def build_figure():
     )
     crisp_text(
         ax, -2.85, 2.35,
-        r"Pistão empurra água ($+0{,}4\text{ m}$)",
+        r"Piston pushes water ($+0.4\text{ m}$)" if is_en else r"Pistão empurra água ($+0{,}4\text{ m}$)",
         color=PALETTE["navy_deep"], stroke_w=0.16, bg_clear=True, pad=0.04,
         fontsize=8.2, fontweight="bold", ha="right", va="top", zorder=26
     )
@@ -722,8 +748,11 @@ def build_figure():
             color=PALETTE["navy_deep"], lw=0.85, zorder=23)
     crisp_text(
         ax, -3.52, 3.12,
-        r"Planície inundada: $H = 0{,}9\text{ m}$" + "\n"
-        + r"($0{,}5\text{ m} + 0{,}4\text{ m}$)",
+        (
+            r"Flooded shelf: $H = 0.9\text{ m}$" + "\n" + r"($0.5\text{ m} + 0.4\text{ m}$)"
+            if is_en
+            else r"Planície inundada: $H = 0{,}9\text{ m}$" + "\n" + r"($0{,}5\text{ m} + 0{,}4\text{ m}$)"
+        ),
         color=PALETTE["navy_deep"], stroke_w=0.16, bg_clear=True, pad=0.05,
         fontsize=8.3, fontweight="bold", ha="right", va="center", linespacing=1.18, zorder=26
     )
@@ -737,7 +766,7 @@ def build_figure():
     crisp_text(
         ax, proj_at(XC_R + 0.18, 0, 0.55 * Z_DEEP, ORIG_TOP)[0],
         proj_at(XC_R + 0.18, 0, 0.55 * Z_DEEP, ORIG_TOP)[1],
-        r"Canal cheio: $H = 5{,}4\text{ m}$",
+        r"Full channel: $H = 5.4\text{ m}$" if is_en else r"Canal cheio: $H = 5{,}4\text{ m}$",
         color=PALETTE["navy_deep"], stroke_w=0.17, bg_color=PALETTE["bed_front"], pad=0.04,
         fontsize=8.2, fontweight="bold", ha="left", va="center", zorder=25
     )
@@ -751,9 +780,15 @@ def build_figure():
                   connectionstyle="arc3,rad=0.14", zorder=24)
     crisp_text(
         ax, p_ov_lbl[0], p_ov_lbl[1],
-        r"Alta velocidade no canal ($C_r = 8$)" + "\n"
-        + r"Pouco atrito $\rightarrow$ onda viaja rápido" + "\n"
-        + r"e transborda para as laterais",
+        (
+            r"High wave celerity in channel ($C_r = 8$)" + "\n"
+            + r"Low friction $\rightarrow$ wave travels rapidly" + "\n"
+            + r"and overflows onto lateral shelves"
+            if is_en
+            else r"Alta velocidade no canal ($C_r = 8$)" + "\n"
+            + r"Pouco atrito $\rightarrow$ onda viaja rápido" + "\n"
+            + r"e transborda para as laterais"
+        ),
         color=PALETTE["navy_deep"], stroke_w=0.16, bg_clear=True, pad=0.06,
         fontsize=8.2, fontweight="bold", ha="left", va="center", linespacing=1.22, zorder=26
     )
@@ -765,18 +800,20 @@ def build_figure():
             color=PALETTE["rule_dark"], lw=0.85, ls="--", zorder=23)
     crisp_text(
         ax, p_dat_top[0] + 0.80, p_dat_top[1] - 0.18,
-        r"Nível médio $z = 0$ (água $+0{,}4\text{ m}$ acima)",
+        r"Mean level $z = 0$ (water $+0.4\text{ m}$ above)" if is_en else r"Nível médio $z = 0$ (água $+0{,}4\text{ m}$ acima)",
         color=PALETTE["rule_dark"], stroke_w=0.15, bg_clear=True, pad=0.03,
         fontsize=8.0, fontstyle="italic", ha="left", va="center", zorder=25
     )
 
     # Closed boundary labels on Top Basin
     p_mL_top = proj_at(0, 4.8, 0.30, ORIG_TOP)
-    crisp_text(ax, p_mL_top[0] - 0.20, p_mL_top[1] + 0.12, r"Margem fechada ($u_n = 0$)",
+    crisp_text(ax, p_mL_top[0] - 0.20, p_mL_top[1] + 0.12,
+               r"Impermeable wall ($u_n = 0$)" if is_en else r"Margem fechada ($u_n = 0$)",
                color=PALETTE["bed_edge"], stroke_w=0.14, bg_clear=True, pad=0.03,
                fontsize=7.9, fontweight="bold", fontstyle="italic", ha="right", va="bottom", zorder=25)
     p_mB_top = proj_at(1.75, LX, 0.30, ORIG_TOP)
-    crisp_text(ax, p_mB_top[0] + 0.05, p_mB_top[1] + 0.22, r"Cabeceira fechada ($u_n = 0$)",
+    crisp_text(ax, p_mB_top[0] + 0.05, p_mB_top[1] + 0.22,
+               r"Closed headwall ($u_n = 0$)" if is_en else r"Cabeceira fechada ($u_n = 0$)",
                color=PALETTE["bed_edge"], stroke_w=0.14, bg_clear=True, pad=0.03,
                fontsize=7.9, fontweight="bold", fontstyle="italic", ha="center", va="bottom", zorder=25)
 
@@ -788,7 +825,11 @@ def build_figure():
     ax.plot([-6.75, 9.65], [y_mid_div, y_mid_div], color=PALETTE["rule_light"], lw=0.95, ls="--", zorder=10)
     crisp_text(
         ax, 1.55, y_mid_div,
-        r"$\Downarrow\;$ Meio período depois ($\Delta t_{\mathrm{maré}} = 6\text{ h}$): inversão do pistão na fronteira aberta $\;\Downarrow$",
+        (
+            r"$\Downarrow\;$ Half a period later ($\Delta t_{\mathrm{tide}} = 6\text{ h}$): piston reversal at the open tidal boundary $\;\Downarrow$"
+            if is_en
+            else r"$\Downarrow\;$ Meio período depois ($\Delta t_{\mathrm{maré}} = 6\text{ h}$): inversão do pistão na fronteira aberta $\;\Downarrow$"
+        ),
         color=PALETTE["amber_sun"], stroke_w=0.16, bg_clear=True, pad=0.10,
         fontsize=8.4, fontweight="bold", ha="center", va="center", zorder=25
     )
@@ -801,20 +842,23 @@ def build_figure():
     # Stage B Header Title (upper-left of Bottom Basin)
     crisp_text(
         ax, -6.75, -1.35,
-        r"2. Maré Baixa / Vazante ($z = -0{,}4\text{ m}$)",
+        r"2. Low Tide / Ebb ($z = -0.4\text{ m}$)" if is_en else r"2. Maré Baixa / Vazante ($z = -0{,}4\text{ m}$)",
         color=PALETTE["terracotta"], stroke_w=0.20,
         fontsize=10.6, fontweight="bold", ha="left", va="bottom", zorder=28
     )
     crisp_text(
         ax, -6.75, -1.62,
-        "Recuo da água para o canal central\n"
-        "e película rasa crítica nas laterais",
+        (
+            "Drainage back into the central channel\nand critical thin film on lateral shelves"
+            if is_en
+            else "Recuo da água para o canal central\ne película rasa crítica nas laterais"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.14,
         fontsize=8.5, fontstyle="italic", ha="left", va="top", linespacing=1.20, zorder=28
     )
 
     # Tidal Piston Gauge for Low Tide (elevated in left margin with wide clearance!)
-    draw_tidal_piston_gauge(ax, x0=-6.75, y0=-3.62, w=2.35, h=1.26, mode="low")
+    draw_tidal_piston_gauge(ax, x0=-6.75, y0=-3.62, w=2.35, h=1.26, mode="low", is_en=is_en)
 
     # Piston Pull Arrow from Channel Entrance out toward the Sea/Gauge
     p_mouth_bot = proj_at(xc_mid, -0.45, -0.28, ORIG_BOT)
@@ -825,7 +869,7 @@ def build_figure():
     )
     crisp_text(
         ax, -2.85, -5.58,
-        r"Água recua pela boca ($-0{,}4\text{ m}$)",
+        r"Water recedes at mouth ($-0.4\text{ m}$)" if is_en else r"Água recua pela boca ($-0{,}4\text{ m}$)",
         color=PALETTE["terracotta"], stroke_w=0.16, bg_clear=True, pad=0.04,
         fontsize=8.2, fontweight="bold", ha="right", va="top", zorder=26
     )
@@ -848,8 +892,13 @@ def build_figure():
             color=PALETTE["terracotta"], lw=0.90, zorder=23)
     crisp_text(
         ax, -3.52, -4.62,
-        r"Película rasa: $H = 0{,}1\text{ m}$ ($10\text{ cm}$)" + "\n"
-        + r"($0{,}5\text{ m} - 0{,}4\text{ m}$: atrito domina)",
+        (
+            r"Thin water film: $H = 0.1\text{ m}$ ($10\text{ cm}$)" + "\n"
+            + r"($0.5\text{ m} - 0.4\text{ m}$: friction dominates)"
+            if is_en
+            else r"Película rasa: $H = 0{,}1\text{ m}$ ($10\text{ cm}$)" + "\n"
+            + r"($0{,}5\text{ m} - 0{,}4\text{ m}$: atrito domina)"
+        ),
         color=PALETTE["terracotta"], stroke_w=0.16, bg_clear=True, pad=0.05,
         fontsize=8.3, fontweight="bold", ha="right", va="center", linespacing=1.18, zorder=26
     )
@@ -862,7 +911,7 @@ def build_figure():
     crisp_text(
         ax, proj_at(XC_R + 0.18, 0, 0.62 * Z_DEEP, ORIG_BOT)[0],
         proj_at(XC_R + 0.18, 0, 0.62 * Z_DEEP, ORIG_BOT)[1],
-        r"Canal em vazante: $H = 4{,}6\text{ m}$",
+        r"Ebbing channel: $H = 4.6\text{ m}$" if is_en else r"Canal em vazante: $H = 4{,}6\text{ m}$",
         color=PALETTE["navy_deep"], stroke_w=0.17, bg_color=PALETTE["bed_front"], pad=0.04,
         fontsize=8.2, fontweight="bold", ha="left", va="center", zorder=25
     )
@@ -876,9 +925,15 @@ def build_figure():
                   connectionstyle="arc3,rad=0.16", zorder=24)
     crisp_text(
         ax, p_dry_lbl[0], p_dry_lbl[1],
-        r"Molhamento e secagem ($H \rightarrow 0$)" + "\n"
-        + r"Forte atrito $-\gamma\mathbf{u}$ nas planícies;" + "\n"
-        + r"esquema mantém estabilidade",
+        (
+            r"Wetting and drying ($H \rightarrow 0$)" + "\n"
+            + r"Strong friction $-\gamma\mathbf{u}$ on shelves;" + "\n"
+            + r"scheme maintains stability"
+            if is_en
+            else r"Molhamento e secagem ($H \rightarrow 0$)" + "\n"
+            + r"Forte atrito $-\gamma\mathbf{u}$ nas planícies;" + "\n"
+            + r"esquema mantém estabilidade"
+        ),
         color=PALETTE["terracotta"], stroke_w=0.16, bg_clear=True, pad=0.06,
         fontsize=8.2, fontweight="bold", ha="left", va="center", linespacing=1.22, zorder=26
     )
@@ -892,7 +947,7 @@ def build_figure():
                   connectionstyle="arc3,rad=-0.14", zorder=24)
     crisp_text(
         ax, p_mesh_lbl_b[0], p_mesh_lbl_b[1],
-        r"Malha $60 \times 120$ ($\Delta x = \Delta y = 50\text{ m}$)",
+        r"$60 \times 120$ grid ($\Delta x = \Delta y = 50\text{ m}$)" if is_en else r"Malha $60 \times 120$ ($\Delta x = \Delta y = 50\text{ m}$)",
         color=PALETTE["navy_deep"], stroke_w=0.16, bg_clear=True, pad=0.05,
         fontsize=8.2, fontweight="bold", ha="right", va="center", zorder=26
     )
@@ -904,7 +959,7 @@ def build_figure():
             color=PALETTE["rule_dark"], lw=0.85, ls="--", zorder=23)
     crisp_text(
         ax, p_dat_bot[0] + 0.80, p_dat_bot[1] - 0.16,
-        r"Nível médio $z = 0$ (água $-0{,}4\text{ m}$ abaixo)",
+        r"Mean level $z = 0$ (water $-0.4\text{ m}$ below)" if is_en else r"Nível médio $z = 0$ (água $-0{,}4\text{ m}$ abaixo)",
         color=PALETTE["rule_dark"], stroke_w=0.15, bg_clear=True, pad=0.03,
         fontsize=8.0, fontstyle="italic", ha="left", va="center", zorder=25
     )
@@ -923,7 +978,7 @@ def build_figure():
                   mutation_scale=8.0, arrowstyle="<|-|>", zorder=22)
     crisp_text(
         ax, 0.5 * (p_cw_L[0] + p_cw_R[0]), 0.5 * (p_cw_L[1] + p_cw_R[1]) - 0.10,
-        r"Canal: $300\text{ m}$ ($h = 5\text{ m}$)",
+        r"Channel: $300\text{ m}$ ($h = 5\text{ m}$)" if is_en else r"Canal: $300\text{ m}$ ($h = 5\text{ m}$)",
         color=PALETTE["ink_primary"], stroke_w=0.16, bg_color=PALETTE["bed_front"], pad=0.02,
         fontsize=7.9, fontweight="bold", ha="center", va="top", zorder=25
     )
@@ -940,7 +995,11 @@ def build_figure():
                   mutation_scale=8.5, arrowstyle="<|-|>", zorder=20)
     crisp_text(
         ax, 0.5 * (p_bw_0[0] + p_bw_1[0]) - 0.20, 0.5 * (p_bw_0[1] + p_bw_1[1]) - 0.14,
-        r"Largura da bacia: $3000\text{ m}$ ($h_{\mathrm{rasa}} = 0{,}5\text{ m},\; 60\text{ células}$)",
+        (
+            r"Basin width: $3000\text{ m}$ ($h_{\mathrm{shelf}} = 0.5\text{ m},\; 60\text{ cells}$)"
+            if is_en
+            else r"Largura da bacia: $3000\text{ m}$ ($h_{\mathrm{rasa}} = 0{,}5\text{ m},\; 60\text{ células}$)"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.16, bg_clear=True, pad=0.04,
         fontsize=8.3, fontweight="bold", ha="center", va="top", zorder=25
     )
@@ -954,7 +1013,11 @@ def build_figure():
                   mutation_scale=8.5, arrowstyle="<|-|>", zorder=20)
     crisp_text(
         ax, 0.5 * (p_bl_0[0] + p_bl_1[0]) + 0.22, 0.5 * (p_bl_0[1] + p_bl_1[1]) - 0.12,
-        r"Comprimento da bacia: $6000\text{ m}$" + "\n" + r"($120\text{ células},\; \Delta x = \Delta y = 50\text{ m}$)",
+        (
+            r"Basin length: $6000\text{ m}$" + "\n" + r"($120\text{ cells},\; \Delta x = \Delta y = 50\text{ m}$)"
+            if is_en
+            else r"Comprimento da bacia: $6000\text{ m}$" + "\n" + r"($120\text{ células},\; \Delta x = \Delta y = 50\text{ m}$)"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.16, bg_clear=True, pad=0.04,
         fontsize=8.2, fontweight="bold", ha="left", va="top", linespacing=1.18, zorder=25
     )
@@ -967,7 +1030,6 @@ def build_figure():
 
     plt.tight_layout(pad=0.12)
 
-    out_dir = Path(__file__).resolve().parent.parent / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     svg_path = out_dir / "swe_casulli_benchmark.svg"
@@ -977,6 +1039,7 @@ def build_figure():
     fig.savefig(svg_path, format="svg", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(pdf_path, format="pdf", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(png_path, format="png", dpi=300, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
     print(f"Saved: {svg_path}")
     print(f"Saved: {pdf_path}")
     print(f"Saved: {png_path}")

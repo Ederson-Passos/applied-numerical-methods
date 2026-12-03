@@ -5,7 +5,7 @@ subtitle: "Governing 2D Shallow Water Equations, Characteristic Structure, and C
 
 [Notebook provenance: Stage 0 (`Cell 1`) and Stage 1 (`Cells 3–11`) · `implementation.en.ipynb`]{.notebook-provenance}
 
-## Hydrostatic Approximation and Governing Equations
+## Hydrostatic Approximation and Governing Equations {#hydrostatic-approximation-and-governing-equations}
 
 Two-dimensional Shallow Water Equations (2D SWE) govern free-surface flows of an incompressible fluid whenever the characteristic horizontal wavelength $L$ far exceeds the vertical water column depth $H$ ($H / L \ll 1$). Under this shallow-water regime, vertical accelerations are negligible relative to gravity, the pressure distribution reduces to hydrostatic balance, and horizontal velocity components can be represented by their depth-averaged values $u(x, y, t)$ and $v(x, y, t)$.
 
@@ -19,9 +19,9 @@ $$
 \end{aligned}
 $$
 
-![Physical domain, geometric scales, bathymetry h(x, y), free-surface elevation η(x, y, t), and total water column depth H = h + η.](../../docs/computational_work/figures/swe_physical_domain.png)
+![Physical domain, geometric scales, bathymetry h(x, y), free-surface elevation η(x, y, t), and total water column depth H = h + η.](../../docs/computational_work/figures/en/swe_physical_domain.png)
 
-### State Variables and Physical Terms
+### State Variables and Physical Terms {#state-variables-and-physical-terms}
 
 - **Horizontal velocity components:** $u(x, y, t)$ (longitudinal, along $x$) and $v(x, y, t)$ (transversal, along $y$), measured in $\mathrm{m/s}$.
 - **Free-surface elevation:** $\eta(x, y, t)$ (or $z(x, y, t)$), vertical displacement relative to the still-water level $z = 0$, measured in $\mathrm{m}$.
@@ -34,11 +34,11 @@ $$
 - **Momentum balance:** the left-hand side combines local Eulerian acceleration $(\partial_t u, \partial_t v)$ with nonlinear convective transport $(u\partial_x + v\partial_y)(u, v)$, balanced on the right-hand side by barotropic hydrostatic pressure gradients $(-g\partial_x \eta, -g\partial_y \eta)$, bottom dissipation $(-\gamma u, -\gamma v)$, and surface wind stresses $(\tau_x, \tau_y)$. In the Casulli (1990) benchmark reproduced here, surface wind forcing is set identically to zero ($\tau_x = \tau_y = 0$) and gravitational acceleration is $g = 9.81\ \mathrm{m/s^2}$.
 - **Mass conservation:** the continuity equation relates the temporal rate of change $\partial_t \eta$ to the horizontal divergence $\nabla \cdot (H\mathbf{u})$ of the depth-integrated volume flux $\mathbf{q} = (Hu, Hv)$.
 
-![Physical interpretation of longitudinal momentum terms (advection, free-surface barotropic gradient, and Chézy bottom resistance).](../../docs/computational_work/figures/swe_momentum_x_meaning.png)
+![Physical interpretation of longitudinal momentum terms (advection, free-surface barotropic gradient, and Chézy bottom resistance).](../../docs/computational_work/figures/en/swe_momentum_x_meaning.png)
 
-![Physical interpretation of depth-integrated volume flux divergence and free-surface elevation change in the continuity equation.](../../docs/computational_work/figures/swe_continuity_meaning.png)
+![Physical interpretation of depth-integrated volume flux divergence and free-surface elevation change in the continuity equation.](../../docs/computational_work/figures/en/swe_continuity_meaning.png)
 
-## Chézy Bottom Friction Law
+## Chézy Bottom Friction Law {#chezy-bottom-friction-law}
 
 Bottom shear resistance is modeled through a nonnegative quadratic friction coefficient $\gamma(x, y, t) \ge 0$ parameterized by the Chézy roughness law:
 
@@ -48,7 +48,7 @@ $$
 
 where $C_z = 80\ \mathrm{m^{1/2}/s}$ is the constant Chézy coefficient specified in Casulli (1990, Section 7). Because $H$ appears in the denominator, bottom dissipation intensifies strongly over shallow shelf regions ($h = 0.5\ \mathrm{m}$) and during low-water phases, while remaining comparatively mild inside the deep channel ($h = 5.0\ \mathrm{m}$). Treating $-\gamma u$ and $-\gamma v$ semi-implicitly in momentum guarantees unconditional positivity of the friction-damping factor $(1 + \gamma \Delta t)^{-1} \in (0, 1]$.
 
-## Hyperbolic Structure and Characteristic Cone
+## Hyperbolic Structure and Characteristic Cone {#hyperbolic-structure-and-characteristic-cone}
 
 Writing the state vector as $W = [\eta, u, v]^\top$ (with $\partial_x h, \partial_y h$ absorbed into the source vector $D(W)$), the 2D SWE take the first-order quasilinear hyperbolic form:
 
@@ -77,9 +77,9 @@ $$
 
 In the $5.0\ \mathrm{m}$ channel ($c = \sqrt{9.81 \times 5.0} \approx 7.004\ \mathrm{m/s}$), explicit schemes require $C_r \le 1$, whereas Casulli's semi-implicit splitting treats the terms generating $\sqrt{gH}$ implicitly—retaining stability at $C_r \gg 1$—while tracking slow advection via ELM.
 
-![Space-time characteristic cone of the 2D shallow water system separating slow fluid advection from fast surface gravity-wave propagation.](../../docs/computational_work/figures/swe_characteristic_cone.png)
+![Space-time characteristic cone of the 2D shallow water system separating slow fluid advection from fast surface gravity-wave propagation.](../../docs/computational_work/figures/en/swe_characteristic_cone.png)
 
-## Physical Domain, Bathymetry, and Boundary Conditions
+## Physical Domain, Bathymetry, and Boundary Conditions {#physical-domain-bathymetry-and-boundary-conditions}
 
 To test numerical stability, mass conservation, and solver conditioning across sharp depth transitions, the notebook reproduces the idealized tidal basin of Casulli (1990, Section 7):
 
@@ -95,9 +95,9 @@ h(x, y) =
 \end{cases}
 $$
 
-![Fine-mesh bathymetric relief (120 × 60 cells, Δx = Δy = 50 m) and transversal cross-section showing the 5.0 m central channel flanked by 0.5 m shallow shelves.](../../docs/computational_work/figures/swe_bathymetry_fine.png)
+![Fine-mesh bathymetric relief (120 × 60 cells, Δx = Δy = 50 m) and transversal cross-section showing the 5.0 m central channel flanked by 0.5 m shallow shelves.](../../docs/computational_work/figures/en/swe_bathymetry_fine.png)
 
-### Initial and Boundary Conditions
+### Initial and Boundary Conditions {#initial-and-boundary-conditions}
 
 - **Initial condition ($t = 0$):** undisturbed fluid at rest over the entire basin:
 
@@ -113,9 +113,9 @@ $$
 
 - **Closed solid walls ($\Gamma_{\mathrm{closed}} = \partial\Omega \setminus \Gamma_{\mathrm{open}}$):** zero normal velocity ($\mathbf{u} \cdot \mathbf{n} = 0$) along the northern ($y = 3000\ \mathrm{m}$), southern ($y = 0\ \mathrm{m}$), eastern ($x = 6000\ \mathrm{m}$), and non-channel western ($x = 0$, $y \notin [1350, 1650]\ \mathrm{m}$) boundaries. Because horizontal viscosity is absent, tangential slip along solid walls remains unconstrained.
 
-![Boundary condition configuration around the rectangular basin: open tidal Dirichlet mouth along the western channel entrance and impermeable solid walls elsewhere.](../../docs/computational_work/figures/swe_boundary_conditions.png)
+![Boundary condition configuration around the rectangular basin: open tidal Dirichlet mouth along the western channel entrance and impermeable solid walls elsewhere.](../../docs/computational_work/figures/en/swe_boundary_conditions.png)
 
-## Reference Parameters and Computational Grids
+## Reference Parameters and Computational Grids {#reference-parameters-and-computational-grids}
 
 All parameters implemented in `implementation.en.ipynb` (`Cells 3, 9, 14`) are summarized below:
 

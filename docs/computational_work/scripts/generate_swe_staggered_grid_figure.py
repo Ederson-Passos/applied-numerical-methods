@@ -37,6 +37,7 @@ Outputs:
 """
 
 import glob
+import argparse
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -85,12 +86,77 @@ PALETTE = {
     "bed_edge": "#5E4F41",        # Seabed line
 }
 
+FIGURE_LANGUAGE = "pt-BR"
+ENGLISH_TEXT = {
+    "1. Malha Colocalizada (No Centro): Ponto Cego e Oscilação Espúria":
+        "1. Collocated Grid (Cell Center): Checkerboard Blind Spot",
+    "Variáveis $(u, v, z)$ no mesmo ponto $\\;\\Longrightarrow\\;$ derivada central pula a célula $i$: $\\;\\left(\\dfrac{\\partial z}{\\partial x}\\right)_i \\approx \\dfrac{z_{i+1} - z_{i-1}}{2\\Delta x}$":
+        "Variables $(u, v, z)$ at the same point $\\;\\Longrightarrow\\;$ centered difference skips cell $i$: $\\;\\left(\\dfrac{\\partial z}{\\partial x}\\right)_i \\approx \\dfrac{z_{i+1} - z_{i-1}}{2\\Delta x}$",
+    "Pula a célula i": "Skips cell i",
+    "(Ponto cego: o esquema enxerga água plana e não corrige o serrilhado falso)":
+        "(Blind spot: the scheme sees flat water and does not correct the false checkerboard)",
+    "Estêncil largo de $2\\Delta x$ entre vizinhos $i-1$ e $i+1$":
+        "Wide $2\\Delta x$ stencil between neighbors $i-1$ and $i+1$",
+    "Vista em Planta 2D — Malha Colocalizada: $(u, v, z)$ armazenados juntos no centro":
+        "2D Plan View — Collocated Grid: $(u, v, z)$ stored together at cell centers",
+    "Para calcular $\\dfrac{\\partial z}{\\partial x}$ no centro $i$, usa $z_{i+1}$ e $z_{i-1}$: desacopla células vizinhas":
+        "To compute $\\dfrac{\\partial z}{\\partial x}$ at cell center $i$, it uses $z_{i+1}$ and $z_{i-1}$: neighboring cells become decoupled",
+    "2. Malha Espacial Escalonada de Casulli: Eliminação do Ponto Cego":
+        "2. Casulli's Staggered Grid: Eliminating the Checkerboard Blind Spot",
+    "$z_{i,j}$ no centro e $u_{i+1/2,j}$ na face vertical $\\;\\Longrightarrow\\;$ usa células adjacentes: $\\;\\left(\\dfrac{\\partial z}{\\partial x}\\right)_{i+1/2, j} \\approx \\dfrac{z_{i+1, j} - z_{i, j}}{\\Delta x}$":
+        "$z_{i,j}$ at cell centers and $u_{i+1/2,j}$ at vertical faces $\\;\\Longrightarrow\\;$ uses adjacent cells: $\\;\\left(\\dfrac{\\partial z}{\\partial x}\\right)_{i+1/2, j} \\approx \\dfrac{z_{i+1, j} - z_{i, j}}{\\Delta x}$",
+    "Células adjacentes ($i$ e $i+1$): $\\;\\dfrac{z_{i+1, j} - z_{i, j}}{\\Delta x} = \\dfrac{2z_0}{\\Delta x} \\neq 0$":
+        "Adjacent cells ($i$ and $i+1$): $\\;\\dfrac{z_{i+1, j} - z_{i, j}}{\\Delta x} = \\dfrac{2z_0}{\\Delta x} \\neq 0$",
+    "(Inclinação real detectada na face $i+1/2$: aciona força restauradora e elimina ponto cego)":
+        "(The true slope is detected at face $i+1/2$: it activates a restoring force and removes the blind spot)",
+    "Estêncil compacto de $1\\Delta x$ centrado na face $x_{i+1/2}$":
+        "Compact $1\\Delta x$ stencil centered at face $x_{i+1/2}$",
+    "Vista em Planta 2D — Malha Espacial Escalonada de Casulli (Célula $(i, j)$ e Faces Adjacentes)":
+        "2D Plan View — Casulli's Staggered Grid (Cell $(i, j)$ and Adjacent Faces)",
+    "(centro da célula)": "(cell center)",
+    "Elevação $z_{i,j}$ no centro da célula:": "Elevation $z_{i,j}$ at the cell center:",
+    "Representa o nível médio da coluna\nd'água no volume de controle $(i, j)$.":
+        "Represents the mean water-column level\nin control volume $(i, j){}.",
+    "Velocidade na direção $x$ ($u_{i+1/2, j}$):":
+        "Velocity in the $x$ direction ($u_{i+1/2, j}$):",
+    "Avaliada nas faces verticais (leste/oeste),\nexatamente entre $z_{i,j}$ e $z_{i+1,j}$:":
+        "Evaluated at vertical (east/west) faces,\nexactly between $z_{i,j}$ and $z_{i+1,j}$:",
+    "Velocidade na direção $y$ ($v_{i, j+1/2}$):":
+        "Velocity in the $y$ direction ($v_{i, j+1/2}$):",
+    "Avaliada nas faces horizontais (norte/sul),\nexatamente entre $z_{i,j}$ e $z_{i,j+1}$:":
+        "Evaluated at horizontal (north/south) faces,\nexactly between $z_{i,j}$ and $z_{i,j+1}$:",
+}
+
+
+def _english_text(value):
+    if not isinstance(value, str):
+        return value
+    if value in ENGLISH_TEXT:
+        return ENGLISH_TEXT[value]
+    # Labels assembled from a math expression and a short Portuguese phrase.
+    substitutions = (
+        ("Pula a célula ", "Skips cell "),
+        ("Célula", "Cell"),
+        ("Alto", "High"),
+        ("Baixo", "Low"),
+        ("(ignorado!)", "(ignored!)"),
+        ("(na face vertical)", "(at vertical face)"),
+        ("face vertical", "vertical face"),
+        ("face horizontal", "horizontal face"),
+        ("face sem\nvariável", "face with no\nvariable"),
+    )
+    for source, target in substitutions:
+        value = value.replace(source, target)
+    return value
+
 
 def crisp_text(ax, x, y, s, color="#11161C", stroke_w=0.16, bg_pill=None, pad=0.16, **kwargs):
     """
     Render razor-sharp LaTeX text by reinforcing ultra-thin Computer Modern
     hairlines with a micro self-colored stroke (no blurry halo!).
     """
+    if FIGURE_LANGUAGE == "en":
+        s = _english_text(s)
     if bg_pill is not None:
         kwargs["bbox"] = dict(
             boxstyle=f"round,pad={pad}",
@@ -125,7 +191,11 @@ def draw_2d_arrow(
     return arr
 
 
-def build_figure():
+def build_figure(language="pt-BR"):
+    global FIGURE_LANGUAGE
+    if language not in ("pt-BR", "en"):
+        raise ValueError("language must be 'pt-BR' or 'en'")
+    FIGURE_LANGUAGE = language
     fig, ax = plt.subplots(figsize=(15.6, 9.1), dpi=300)
     fig.patch.set_facecolor(PALETTE["bg_canvas"])
     ax.set_facecolor(PALETTE["bg_canvas"])
@@ -825,7 +895,8 @@ def build_figure():
 
     plt.tight_layout(pad=0.12)
 
-    out_dir = Path(__file__).resolve().parent.parent / "figures"
+    figures_root = Path(__file__).resolve().parent.parent / "figures"
+    out_dir = figures_root if language == "pt-BR" else figures_root / "en"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     svg_path = out_dir / "swe_staggered_grid.svg"
@@ -841,4 +912,6 @@ def build_figure():
 
 
 if __name__ == "__main__":
-    build_figure()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--language", choices=("pt-BR", "en"), default="pt-BR")
+    build_figure(parser.parse_args().language)

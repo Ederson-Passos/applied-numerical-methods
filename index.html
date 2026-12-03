@@ -4,17 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Semi-Implicit Shallow Water Equations — Casulli (1990) | Language Selection</title>
+  <link rel="canonical" href="https://ederson-passos.github.io/applied-numerical-methods/">
+  <link rel="alternate" hreflang="en" href="https://ederson-passos.github.io/applied-numerical-methods/en/">
+  <link rel="alternate" hreflang="pt-BR" href="https://ederson-passos.github.io/applied-numerical-methods/pt-BR/">
+  <link rel="alternate" hreflang="x-default" href="https://ederson-passos.github.io/applied-numerical-methods/">
   <script>
     (function () {
       try {
         var saved = window.localStorage.getItem("swe_preferred_lang");
+        var suffix = (window.location.search || "") + (window.location.hash || "");
         if (saved === "pt-BR" || saved === "en") {
-          window.location.replace("./" + saved + "/");
+          window.location.replace("./" + saved + "/" + suffix);
           return;
         }
         var navLang = (navigator.language || navigator.userLanguage || "en").toLowerCase();
         var target = navLang.indexOf("pt") === 0 ? "pt-BR" : "en";
-        window.location.replace("./" + target + "/");
+        window.location.replace("./" + target + "/" + suffix);
       } catch (e) {
         // Fallback to manual selection below
       }

@@ -12,14 +12,14 @@ Três simulações de $120\ \mathrm{h}$ com `PCG-Jacobi` (`tol = 1e-10`) testam 
 ::: {.hydro-viewer-panel data-hydro-viewer="stage5"}
 ::: {.hydro-viewer-controls}
 ::: {.hydro-viewer-tabs role="group" aria-label="Seletor de visualização do 10º ciclo M2"}
-<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.">Preamar (PNG · 1,26 MiB)</button>
-<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar (t = 116,97 h): drenagem em direção à boca oeste com mínimo local H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG · 1,19 MiB)</button>
-<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D de 73 quadros do 10º ciclo M2 (108 a 120 h)" data-hydro-caption="Animação completa do 10º ciclo M2 (108–120 h, 73 quadros) na malha fina auditada 120 × 60.">Carregar Animação 3D (GIF · 9,95 MiB)</button>
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.">Preamar (PNG · 1,26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar (t = 116,97 h): drenagem em direção à boca oeste com mínimo local H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG · 1,19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../../docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D de 73 quadros do 10º ciclo M2 (108 a 120 h)" data-hydro-caption="Animação completa do 10º ciclo M2 (108–120 h, 73 quadros) na malha fina auditada 120 × 60.">Carregar Animação 3D (GIF · 9,95 MiB)</button>
 :::
-[Link direto para o GIF original (`9,95 MiB`)](../../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+[Link direto para o GIF original (`9,95 MiB`)](../../docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
 :::
 
-![Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.](../../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+![Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.](../../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
 
 <div class="figure-caption" data-hydro-stage-caption="true">Fase de preamar na malha fina 120 × 60: onda de enchente no canal central de 5,0 m e espalhamento lateral pelas plataformas de 0,5 m.</div>
 :::
@@ -28,7 +28,7 @@ Três simulações de $120\ \mathrm{h}$ com `PCG-Jacobi` (`tol = 1e-10`) testam 
 
 A Seção 5.7 (`Células 287–309`) introduz duas correções aditivas alinhadas a Casulli (1990): (i) separação temporal na boca oeste usando $H_{\mathrm{west}}^n = h_{\mathrm{west}} + \eta_b^n$ no coeficiente explícito e $\eta_b^{n+1}$ apenas no termo de Dirichlet futuro; e (ii) avaliação do atrito de Chézy $\gamma^n$ nos pontos de partida do ELM $(x_d, y_d)$. As diferenças em $H_{\min}$ ficam abaixo de $0{,}8\ \mathrm{mm}$, confirmando a origem hidrodinâmica do mínimo local.
 
-![Comparação de H_min(t) entre a formulação baseline e a corrigida nas três configurações de 120 h.](../../docs/computational_work/figures/results/casulli_stage58_baseline_vs_corrected_hmin.png)
+![Comparação de H_min(t) entre a formulação baseline e a corrigida nas três configurações de 120 h.](../../docs/computational_work/figures/pt-BR/results/casulli_stage58_baseline_vs_corrected_hmin.png)
 
 ## Diagnósticos Interativos da Auditoria Hidrodinâmica
 

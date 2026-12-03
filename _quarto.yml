@@ -143,5 +143,16 @@ format:
       loop: true
     include-after-body:
       - text: |
-          <script src="/assets/js/interactions.js" defer></script>
-          <script src="/assets/js/data-visualizations.js" defer></script>
+          <script>
+          (function () {
+            var p = window.location.pathname;
+            var prefix = /\/pages\/[^/]*$/.test(p) ? "../" : "./";
+            ["assets/js/interactions.js", "assets/js/data-visualizations.js"].forEach(function (src) {
+              var s = document.createElement("script");
+              s.src = prefix + src;
+              s.defer = false;
+              s.async = false;
+              document.body.appendChild(s);
+            });
+          })();
+          </script>

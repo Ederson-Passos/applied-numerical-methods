@@ -77,7 +77,7 @@ Como as propriedades algébricas e espectrais dos sistemas lineares esparsos ori
 5. **Solucionadores Iterativos e Precondicionamento ([Seção 5](pages/05_iterative_solvers.qmd)):** comparação controlada de `CG`, `PCG-Jacobi`, `PCG-SSOR` e `ADI` com algoritmo de Thomas em lote — demonstrando por que menor contagem de iterações não implica menor tempo *wall-clock*.
 6. **Simulação Hidrodinâmica em Múltiplos Ciclos e Auditoria ([Seção 6](pages/06_hydrodinamic_simulation.qmd)):** integração não linear por dez ciclos $M_2$ ($120\ \mathrm{h}$), diagnóstico de profundidade mínima e auditoria metodológica da Etapa 5.7, complementadas por experimentos de portabilidade em JAX CPU (`float64`).
 
-![Fluxo computacional do solucionador semi-implícito de Casulli (1990) conectando transporte ELM, operador pentadiagonal, solução iterativa e recuperação conservativa de velocidades.](../docs/computational_work/figures/swe_casulli_pipeline.png)
+![Fluxo computacional do solucionador semi-implícito de Casulli (1990) conectando transporte ELM, operador pentadiagonal, solução iterativa e recuperação conservativa de velocidades.](../docs/computational_work/figures/pt-BR/swe_casulli_pipeline.png)
 
 ## Principais Contribuições Computacionais
 
@@ -95,14 +95,14 @@ Como as propriedades algébricas e espectrais dos sistemas lineares esparsos ori
 ::: {.hydro-viewer-panel data-hydro-viewer="home"}
 ::: {.hydro-viewer-controls}
 ::: {.hydro-viewer-tabs role="group" aria-label="Seletor de visualização hidrodinâmica 3D"}
-<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.">Preamar (PNG Estático · 1,26 MiB)</button>
-<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar na malha fina auditada 120 × 60 (t = 116,97 h): drenagem em direção à boca oeste e profundidade mínima simétrica H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG Estático · 1,19 MiB)</button>
-<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D completa do 10º ciclo de maré M2 (108 a 120 horas)" data-hydro-caption="Animação completa de 73 quadros do 10º ciclo M2 (108–120 h, intervalos de 10 minutos) na malha fina 120 × 60.">Carregar Animação 3D Completa (GIF · 9,95 MiB)</button>
+<button type="button" class="hydro-tab-btn is-active" aria-pressed="true" data-hydro-src="../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_high_tide.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na preamar (malha fina 120x60)" data-hydro-caption="Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.">Preamar (PNG Estático · 1,26 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_low_water.png" data-hydro-alt="Superfície livre e campo de velocidades em 3D na baixa-mar (malha fina 120x60)" data-hydro-caption="Fase de baixa-mar na malha fina auditada 120 × 60 (t = 116,97 h): drenagem em direção à boca oeste e profundidade mínima simétrica H_min = 0,075859 m na interface leste canal–plataforma.">Baixa-Mar (PNG Estático · 1,19 MiB)</button>
+<button type="button" class="hydro-tab-btn" aria-pressed="false" data-hydro-src="../docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif" data-hydro-alt="Animação 3D completa do 10º ciclo de maré M2 (108 a 120 horas)" data-hydro-caption="Animação completa de 73 quadros do 10º ciclo M2 (108–120 h, intervalos de 10 minutos) na malha fina 120 × 60.">Carregar Animação 3D Completa (GIF · 9,95 MiB)</button>
 :::
-[Abrir arquivo GIF original](../docs/computational_work/figures/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
+[Abrir arquivo GIF original](../docs/computational_work/figures/pt-BR/results/casulli_stage59_hydrodynamic_cycle_3d.gif){.hydro-viewer-meta target="_blank"}
 :::
 
-![Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.](../docs/computational_work/figures/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
+![Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.](../docs/computational_work/figures/pt-BR/results/casulli_stage59_3d_high_tide.png){data-hydro-stage-img="true"}
 
 <div class="figure-caption" data-hydro-stage-caption="true">Fase de preamar na malha fina auditada 120 × 60 (10º ciclo M2): onda de enchente propagando-se pelo canal central de 5,0 m e inundando as plataformas laterais de 0,5 m.</div>
 :::

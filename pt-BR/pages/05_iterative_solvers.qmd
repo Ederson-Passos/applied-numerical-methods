@@ -18,7 +18,7 @@ Sob tolerância relativa $\lVert \mathbf{r}_m \rVert_2 / \lVert \mathbf{b} \rVer
 
 Como $T_{\mathrm{total}} \approx N_{\mathrm{iter}} \times T_{\mathrm{iter}}$, o menor número de iterações não implica menor tempo *wall-clock*: as varreduras triangulares sequenciais do `PCG-SSOR` tornam cada iteração muito mais cara em NumPy do que a divisão vetorizada elemento a elemento do `PCG-Jacobi`.
 
-![Benchmark final dos solucionadores nas malhas grossa e fina contrastando contagem de iterações e tempo mediano.](../../docs/computational_work/figures/results/swe_final_solvers_benchmark_bars.png)
+![Benchmark final dos solucionadores nas malhas grossa e fina contrastando contagem de iterações e tempo mediano.](../../docs/computational_work/figures/pt-BR/results/swe_final_solvers_benchmark_bars.png)
 
 ## Explorador Interativo do Benchmark de Solucionadores
 

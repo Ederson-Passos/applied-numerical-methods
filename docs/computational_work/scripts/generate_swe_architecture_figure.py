@@ -23,6 +23,7 @@ Outputs:
 """
 
 import glob
+import os
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -326,7 +327,25 @@ def draw_pytorch_logo(ax, cx, cy, scale=1.0, zorder=15):
 # ---------------------------------------------------------------------------
 # 4. Main Figure Assembly (Concise Vintage 1980s/90s Plate)
 # ---------------------------------------------------------------------------
-def build_figure():
+def _resolve_locale_and_out_dir(lang=None):
+    env_lang = os.environ.get("SWE_LOCALE", "").strip()
+    base_dir = Path(__file__).resolve().parent.parent / "figures"
+    if lang is not None:
+        lang_eff = "en" if lang == "en" else "pt-BR"
+        out_dir = base_dir / lang_eff
+    elif env_lang in ("en", "pt-BR"):
+        lang_eff = env_lang
+        out_dir = base_dir / lang_eff
+    else:
+        lang_eff = "pt-BR"
+        out_dir = base_dir
+    return lang_eff, out_dir
+
+
+def build_figure(lang=None):
+    lang_eff, out_dir = _resolve_locale_and_out_dir(lang)
+    is_en = lang_eff == "en"
+
     fig, ax = plt.subplots(figsize=(13.8, 5.45), dpi=300)
     fig.patch.set_facecolor(PALETTE["bg_canvas"])
     ax.set_facecolor(PALETTE["bg_canvas"])
@@ -355,13 +374,13 @@ def build_figure():
 
     crisp_text(
         ax, xL0 + 0.20, yB1 - 0.5 * h_hdr,
-        "ESCOLHA ADOTADA — DUPLA IMPLEMENTAÇÃO (NumPy + JAX)",
+        "ADOPTED CHOICE — DUAL IMPLEMENTATION (NumPy + JAX)" if is_en else "ESCOLHA ADOTADA — DUPLA IMPLEMENTAÇÃO (NumPy + JAX)",
         color=PALETTE["navy_deep"], stroke_w=0.20,
         fontsize=9.6, fontweight="bold", ha="left", va="center", zorder=10
     )
     crisp_text(
         ax, xL1 - 0.18, yB1 - 0.5 * h_hdr,
-        "Solucionadores 100% manuais (zero caixa-preta)",
+        "100% manual solvers (zero black-box)" if is_en else "Solucionadores 100% manuais (zero caixa-preta)",
         color=PALETTE["terracotta"], stroke_w=0.15,
         fontsize=8.3, fontweight="bold", fontstyle="italic", ha="right", va="center", zorder=10
     )
@@ -381,22 +400,30 @@ def build_figure():
 
     crisp_text(
         ax, xc_np, 3.19,
-        "NumPy — Referência e Validação",
+        "NumPy — Reference & Validation" if is_en else "NumPy — Referência e Validação",
         color=PALETTE["navy_deep"], stroke_w=0.18,
         fontsize=9.1, fontweight="bold", ha="center", va="center", zorder=10
     )
     crisp_text(
         ax, xc_np, 2.91,
-        r"Prototipação em CPU $\cdot$ Precisão dupla ($\mathrm{float64}$)",
+        r"CPU prototyping $\cdot$ Double precision ($\mathrm{float64}$)" if is_en else r"Prototipação em CPU $\cdot$ Precisão dupla ($\mathrm{float64}$)",
         color=PALETTE["teal_adi"], stroke_w=0.14,
         fontsize=8.0, fontstyle="italic", ha="center", va="center", zorder=10
     )
 
-    np_bullets = [
-        r"$\bullet\;$ Computação científica em arrays",
-        r"$\bullet\;$ Verificação transparente passo a passo",
-        r"$\bullet\;$ Gabarito exato de referência numérica",
-    ]
+    np_bullets = (
+        [
+            r"$\bullet\;$ Array-based scientific computing",
+            r"$\bullet\;$ Transparent step-by-step verification",
+            r"$\bullet\;$ Exact numerical reference baseline",
+        ]
+        if is_en
+        else [
+            r"$\bullet\;$ Computação científica em arrays",
+            r"$\bullet\;$ Verificação transparente passo a passo",
+            r"$\bullet\;$ Gabarito exato de referência numérica",
+        ]
+    )
     for idx_b, b_txt in enumerate(np_bullets):
         crisp_text(
             ax, xn0 + 0.22, 2.46 - idx_b * 0.37, b_txt,
@@ -423,12 +450,12 @@ def build_figure():
         color=PALETTE["z_node"], lw=1.30, mutation_scale=8.5, arrowstyle="<|-|>", zorder=14
     )
     crisp_text(
-        ax, xc_link, 2.80, "API\nisomórfica",
+        ax, xc_link, 2.80, "Isomorphic\nAPI" if is_en else "API\nisomórfica",
         color=PALETTE["z_node"], stroke_w=0.14,
         fontsize=7.6, fontweight="bold", ha="center", va="center", linespacing=1.08, zorder=14
     )
     crisp_text(
-        ax, xc_link, 2.10, "Validação\ncruzada",
+        ax, xc_link, 2.10, "Cross-\nvalidation" if is_en else "Validação\ncruzada",
         color=PALETTE["ink_muted"], stroke_w=0.13,
         fontsize=7.5, fontstyle="italic", ha="center", va="center", linespacing=1.08, zorder=14
     )
@@ -448,22 +475,30 @@ def build_figure():
 
     crisp_text(
         ax, xc_jax, 3.19,
-        "JAX — Compilação e Escala",
+        "JAX — Compilation & Scale" if is_en else "JAX — Compilação e Escala",
         color=PALETTE["navy_deep"], stroke_w=0.18,
         fontsize=9.1, fontweight="bold", ha="center", va="center", zorder=10
     )
     crisp_text(
         ax, xc_jax, 2.91,
-        r"Compilação JIT / XLA $\cdot$ CPU e GPU (WSL2)",
+        r"JIT / XLA compilation $\cdot$ CPU & GPU (WSL2)" if is_en else r"Compilação JIT / XLA $\cdot$ CPU e GPU (WSL2)",
         color=PALETTE["teal_adi"], stroke_w=0.14,
         fontsize=8.0, fontstyle="italic", ha="center", va="center", zorder=10
     )
 
-    jax_bullets = [
-        r"$\bullet\;$ Funções puras ($A:\mathbb{R}^N \rightarrow \mathbb{R}^N$)",
-        r"$\bullet\;$ Métodos Matrix-Free e laços CG compilados",
-        r"$\bullet\;$ Transformações composáveis ($\mathrm{jit}$, $\mathrm{vmap}$, $\mathrm{jvp}$)",
-    ]
+    jax_bullets = (
+        [
+            r"$\bullet\;$ Pure functions ($A:\mathbb{R}^N \rightarrow \mathbb{R}^N$)",
+            r"$\bullet\;$ Matrix-free operators & compiled CG loops",
+            r"$\bullet\;$ Composable transforms ($\mathrm{jit}$, $\mathrm{vmap}$, $\mathrm{jvp}$)",
+        ]
+        if is_en
+        else [
+            r"$\bullet\;$ Funções puras ($A:\mathbb{R}^N \rightarrow \mathbb{R}^N$)",
+            r"$\bullet\;$ Métodos Matrix-Free e laços CG compilados",
+            r"$\bullet\;$ Transformações composáveis ($\mathrm{jit}$, $\mathrm{vmap}$, $\mathrm{jvp}$)",
+        ]
+    )
     for idx_b, b_txt in enumerate(jax_bullets):
         crisp_text(
             ax, xj0 + 0.20, 2.46 - idx_b * 0.37, b_txt,
@@ -491,7 +526,7 @@ def build_figure():
 
     crisp_text(
         ax, xc_pt, yB1 - 0.5 * h_hdr,
-        "ALTERNATIVA NÃO ADOTADA",
+        "NON-ADOPTED ALTERNATIVE" if is_en else "ALTERNATIVA NÃO ADOTADA",
         color="#52473B", stroke_w=0.18,
         fontsize=9.2, fontweight="bold", ha="center", va="center", zorder=10
     )
@@ -510,22 +545,30 @@ def build_figure():
 
     crisp_text(
         ax, xc_pt, 3.19,
-        "PyTorch — Aprendizado Profundo",
+        "PyTorch — Deep Learning" if is_en else "PyTorch — Aprendizado Profundo",
         color="#4E4337", stroke_w=0.17,
         fontsize=8.9, fontweight="bold", ha="center", va="center", zorder=10
     )
     crisp_text(
         ax, xc_pt, 2.91,
-        r"Treinamento de Redes Neurais $\cdot$ GPU",
+        r"Neural Network Training $\cdot$ GPU" if is_en else r"Treinamento de Redes Neurais $\cdot$ GPU",
         color=PALETTE["ink_muted"], stroke_w=0.13,
         fontsize=8.0, fontstyle="italic", ha="center", va="center", zorder=10
     )
 
-    pt_bullets = [
-        r"$\bullet\;$ Paradigma imperativo e estado mutável",
-        r"$\bullet\;$ Abstrações voltadas a redes neurais",
-        r"$\bullet\;$ Menor afinidade com operadores puros",
-    ]
+    pt_bullets = (
+        [
+            r"$\bullet\;$ Imperative paradigm & mutable state",
+            r"$\bullet\;$ Neural-network-oriented abstractions",
+            r"$\bullet\;$ Lower affinity for pure linear operators",
+        ]
+        if is_en
+        else [
+            r"$\bullet\;$ Paradigma imperativo e estado mutável",
+            r"$\bullet\;$ Abstrações voltadas a redes neurais",
+            r"$\bullet\;$ Menor afinidade com operadores puros",
+        ]
+    )
     for idx_b, b_txt in enumerate(pt_bullets):
         crisp_text(
             ax, xp0 + 0.18, 2.46 - idx_b * 0.37, b_txt,
@@ -547,7 +590,7 @@ def build_figure():
     # Left half of footer: 4-Stage Controlled Progression
     crisp_text(
         ax, xL0 + 0.14, yF1 - 0.22,
-        "Progressão Controlada de Validação:",
+        "Controlled Validation Progression:" if is_en else "Progressão Controlada de Validação:",
         color=PALETTE["navy_deep"], stroke_w=0.16,
         fontsize=8.1, fontweight="bold", ha="left", va="center", zorder=10
     )
@@ -556,7 +599,7 @@ def build_figure():
         (0.98, "1. NumPy (CPU)"),
         (2.75, "2. JAX (CPU)"),
         (4.58, "3. JAX (GPU / WSL2)"),
-        (6.68, "4. Comparação Final"),
+        (6.68, "4. Final Comparison" if is_en else "4. Comparação Final"),
     ]
     y_st = yF0 + 0.25
     for idx_s, (xs_c, s_lbl) in enumerate(steps):
@@ -576,13 +619,17 @@ def build_figure():
     # Right half of footer: 3 Fair Benchmarking Rules
     crisp_text(
         ax, 7.96, yF1 - 0.22,
-        "Rigor no Benchmark (Comparação Justa):",
+        "Benchmark Rigor (Fair Comparison):" if is_en else "Rigor no Benchmark (Comparação Justa):",
         color=PALETTE["teal_adi"], stroke_w=0.16,
         fontsize=8.1, fontweight="bold", ha="left", va="center", zorder=10
     )
     crisp_text(
         ax, 7.96, y_st,
-        r"$\bullet\;$ Warm-up JIT     $\bullet\;$ Sincronização (block_until_ready)     $\bullet\;$ Isonomia $\mathrm{float64}$",
+        (
+            r"$\bullet\;$ JIT warm-up     $\bullet\;$ Sync (block_until_ready)     $\bullet\;$ $\mathrm{float64}$ parity"
+            if is_en
+            else r"$\bullet\;$ Warm-up JIT     $\bullet\;$ Sincronização (block_until_ready)     $\bullet\;$ Isonomia $\mathrm{float64}$"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.14,
         fontsize=7.85, ha="left", va="center", zorder=10
     )
@@ -594,7 +641,6 @@ def build_figure():
 
     plt.tight_layout(pad=0.08)
 
-    out_dir = Path(__file__).resolve().parent.parent / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     svg_path = out_dir / "swe_computational_architecture.svg"
@@ -604,6 +650,7 @@ def build_figure():
     fig.savefig(svg_path, format="svg", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(pdf_path, format="pdf", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(png_path, format="png", dpi=300, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
     print(f"Saved: {svg_path}")
     print(f"Saved: {pdf_path}")
     print(f"Saved: {png_path}")
