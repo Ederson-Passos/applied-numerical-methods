@@ -19,12 +19,12 @@ project:
     - ../docs/manuscript/en/main.pdf
     - ../docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf
     - ../docs/computational_work/figures/pictures/*.jpg
-    - ../docs/computational_work/figures/*.png
-    - ../docs/computational_work/figures/results/*.png
-    - ../docs/computational_work/figures/results/*.gif
-    - ../docs/computational_work/figures/results/matrices/*.png
-    - ../docs/computational_work/figures/results/tables/*.png
-    - ../docs/computational_work/figures/results/diagnostics/*.png
+    - ../docs/computational_work/figures/en/*.png
+    - ../docs/computational_work/figures/en/results/*.png
+    - ../docs/computational_work/figures/en/results/*.gif
+    - ../docs/computational_work/figures/en/results/matrices/*.png
+    - ../docs/computational_work/figures/en/results/tables/*.png
+    - ../docs/computational_work/figures/en/results/diagnostics/*.png
 
 execute:
   enabled: false
@@ -34,6 +34,7 @@ lang: en
 website:
   title: "Semi-Implicit Shallow Water Equations"
   site-url: "https://ederson-passos.github.io/applied-numerical-methods/en/"
+  canonical-url: true
   repo-url: "https://github.com/Ederson-Passos/applied-numerical-methods"
   repo-actions: [source]
   description: "Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation — Casulli (1990) 2D Shallow Water Equations (PPGMap / UFRGS)."
@@ -44,7 +45,8 @@ website:
   navbar:
     background: light
     search: true
-    title: "2D Shallow Water Equations · Casulli (1990)"
+    collapse-below: xl
+    title: "Casulli (1990) · 2D SWE"
     left:
       - text: "Overview"
         href: index.qmd
@@ -56,13 +58,13 @@ website:
             href: pages/02_discretization.qmd
           - text: "3. Pentadiagonal Linear Systems"
             href: pages/03_linear_systems.qmd
-      - text: "Linear Algebra & Solvers"
+      - text: "Spectrum & Solvers"
         menu:
           - text: "4. Spectral Analysis"
             href: pages/04_spectral_analysis.qmd
           - text: "5. Iterative Solvers"
             href: pages/05_iterative_solvers.qmd
-      - text: "Hydrodynamics & Synthesis"
+      - text: "Simulation & Results"
         menu:
           - text: "6. Hydrodynamic Simulation"
             href: pages/06_hydrodinamic_simulation.qmd
@@ -71,15 +73,20 @@ website:
       - text: "Reproducibility"
         href: pages/08_reproducibility.qmd
     right:
-      - text: "PORTUGUÊS | ENGLISH"
+      - text: "Artifacts"
+        menu:
+          - text: "Notebook (implementation.en.ipynb)"
+            href: "https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb"
+            target: _blank
+          - text: "Compiled Manuscript (PDF)"
+            href: ../docs/manuscript/en/main.pdf
+            target: _blank
+          - text: "Seminar Presentation (Portuguese only)"
+            href: ../docs/computational_work/apresentacao_casulli_1990.html
+            target: _blank
+      - text: "EN | PT-BR"
         href: "../pt-BR/"
-        aria-label: "Switch language between Português and English"
-      - text: "Notebook"
-        href: "https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb"
-        target: _blank
-      - text: "Seminar Presentation (Portuguese only)"
-        href: ../docs/computational_work/apresentacao_casulli_1990.html
-        target: _blank
+        aria-label: "Switch language between English and Português (Brasil)"
       - icon: github
         href: "https://github.com/Ederson-Passos/applied-numerical-methods"
         aria-label: "GitHub Repository"
@@ -120,6 +127,8 @@ website:
     right:
       - text: "Notebook (implementation.en.ipynb)"
         href: "https://github.com/Ederson-Passos/applied-numerical-methods/blob/main/docs/computational_work/scripts/implementation.en.ipynb"
+      - text: "Manuscript (PDF)"
+        href: ../docs/manuscript/en/main.pdf
       - text: "Seminar Presentation (Portuguese only)"
         href: ../docs/computational_work/apresentacao_casulli_1990.html
       - text: "GitHub Repository"
@@ -146,5 +155,16 @@ format:
       loop: true
     include-after-body:
       - text: |
-          <script src="/assets/js/interactions.js" defer></script>
-          <script src="/assets/js/data-visualizations.js" defer></script>
+          <script>
+          (function () {
+            var p = window.location.pathname;
+            var prefix = /\/pages\/[^/]*$/.test(p) ? "../" : "./";
+            ["assets/js/interactions.js", "assets/js/data-visualizations.js"].forEach(function (src) {
+              var s = document.createElement("script");
+              s.src = prefix + src;
+              s.defer = false;
+              s.async = false;
+              document.body.appendChild(s);
+            });
+          })();
+          </script>

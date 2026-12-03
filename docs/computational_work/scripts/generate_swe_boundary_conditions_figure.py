@@ -32,6 +32,7 @@ Salva/sobrescreve automaticamente em `../figures/`:
 
 import glob
 import logging
+import os
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -231,7 +232,7 @@ def free_surface_eta(x, y):
 # ---------------------------------------------------------------------------
 # 4. Rosa dos Ventos Cartográfica 3D (Alinhada aos Eixos Físicos x e y)
 # ---------------------------------------------------------------------------
-def draw_compass_rose_3d(ax, center_2d, scale=1.08, zorder=26):
+def draw_compass_rose_3d(ax, center_2d, scale=1.08, is_en=False, zorder=26):
     """
     Desenha uma rosa dos ventos clássica dos anos 80/90 projetada exatamente no
     plano horizontal (x, y) da bacia:
@@ -307,16 +308,16 @@ def draw_compass_rose_3d(ax, center_2d, scale=1.08, zorder=26):
     pE = c_pt + 1.16 * u_E
     pW = c_pt + 1.16 * u_W
 
-    crisp_text(ax, pN[0] - 0.04, pN[1] + 0.04, "Norte\n" + r"($y = L_y$)",
+    crisp_text(ax, pN[0] - 0.04, pN[1] + 0.04, ("North\n" if is_en else "Norte\n") + r"($y = L_y$)",
                color=PALETTE["wall_red"], stroke_w=0.17, bg_pill=PALETTE["bg_canvas"], pad=0.04,
                fontsize=8.3, fontweight="bold", ha="right", va="bottom", linespacing=1.10, zorder=zorder + 2)
-    crisp_text(ax, pS[0] + 0.04, pS[1] - 0.04, "Sul\n" + r"($y = 0$)",
+    crisp_text(ax, pS[0] + 0.04, pS[1] - 0.04, ("South\n" if is_en else "Sul\n") + r"($y = 0$)",
                color=PALETTE["navy_deep"], stroke_w=0.16, bg_pill=PALETTE["bg_canvas"], pad=0.04,
                fontsize=8.3, fontweight="bold", ha="left", va="top", linespacing=1.10, zorder=zorder + 2)
-    crisp_text(ax, pE[0] + 0.06, pE[1] + 0.03, "Leste\n" + r"($x = L_x$)",
+    crisp_text(ax, pE[0] + 0.06, pE[1] + 0.03, ("East\n" if is_en else "Leste\n") + r"($x = L_x$)",
                color=PALETTE["navy_deep"], stroke_w=0.16, bg_pill=PALETTE["bg_canvas"], pad=0.04,
                fontsize=8.3, fontweight="bold", ha="left", va="bottom", linespacing=1.10, zorder=zorder + 2)
-    crisp_text(ax, pW[0] - 0.06, pW[1] - 0.03, "Oeste\n" + r"($x = 0$)",
+    crisp_text(ax, pW[0] - 0.06, pW[1] - 0.03, ("West\n" if is_en else "Oeste\n") + r"($x = 0$)",
                color=PALETTE["z_node"], stroke_w=0.17, bg_pill=PALETTE["bg_canvas"], pad=0.04,
                fontsize=8.3, fontweight="bold", ha="right", va="top", linespacing=1.10, zorder=zorder + 2)
 
@@ -383,12 +384,30 @@ def draw_wall_bc_vectors(
 # ---------------------------------------------------------------------------
 # 6. Construção Completa da Prancha Conceitual da Seção 2.4.1
 # ---------------------------------------------------------------------------
+def _resolve_locale_and_out_dir(lang=None):
+    env_lang = os.environ.get("SWE_LOCALE", "").strip()
+    if lang is not None:
+        lang_eff = "en" if lang == "en" else "pt-BR"
+        out_dir = FIGURES_DIR / lang_eff
+    elif env_lang in ("en", "pt-BR"):
+        lang_eff = env_lang
+        out_dir = FIGURES_DIR / lang_eff
+    else:
+        lang_eff = "pt-BR"
+        out_dir = FIGURES_DIR
+    return lang_eff, out_dir
+
+
 def plot_boundary_identification(
     output_stem="swe_boundary_conditions",
     save_formats=("svg", "pdf", "png"),
     show=True,
     return_paths=False,
+    lang=None,
 ):
+    lang_eff, target_dir = _resolve_locale_and_out_dir(lang)
+    is_en = lang_eff == "en"
+
     rc_vintage = {
         "font.family": "Latin Modern Roman" if _HAS_LM else "serif",
         "mathtext.fontset": "cm",
@@ -448,7 +467,11 @@ def plot_boundary_identification(
 
         crisp_text(
             ax, x_sun_M, y_sun_M - 0.34,
-            r"Deslocamento Solar de $12\,\mathrm{h}$ (Ciclo Semidiurno $M_2$) — governa a maré prescrita na entrada do canal ($x = 0$)",
+            (
+                r"$12\,\mathrm{h}$ Solar Arc ($M_2$ Semidiurnal Cycle) — governs the prescribed tidal forcing at the channel entrance ($x = 0$)"
+                if is_en
+                else r"Deslocamento Solar de $12\,\mathrm{h}$ (Ciclo Semidiurno $M_2$) — governa a maré prescrita na entrada do canal ($x = 0$)"
+            ),
             color=PALETTE["amber_sun"], stroke_w=0.16, bg_pill=PALETTE["bg_canvas"], pad=0.05,
             fontsize=8.55, fontweight="bold", fontstyle="italic", ha="center", va="top", zorder=26
         )
@@ -689,7 +712,7 @@ def plot_boundary_identification(
             vec_normal_3d=(0.0, -1.18, 0.0),
             vec_tang_3d=(1.30, 0.0, 0.0),
             lbl_normal=r"$v = 0$ (normal)",
-            lbl_tang=r"$u \neq 0$ (tangencial livre)",
+            lbl_tang=r"$u \neq 0$ (free tangential)" if is_en else r"$u \neq 0$ (tangencial livre)",
             lbl_n_vec=r"$\mathbf{n} = (0, -1)$",
             n_off=(0.56, -0.06),
             norm_off=(0.68, 0.14),
@@ -708,7 +731,7 @@ def plot_boundary_identification(
             vec_normal_3d=(0.0, 1.00, 0.0),
             vec_tang_3d=(1.22, 0.0, 0.0),
             lbl_normal=r"$v = 0$",
-            lbl_tang=r"$u \neq 0$ livre",
+            lbl_tang=r"$u \neq 0$ free" if is_en else r"$u \neq 0$ livre",
             lbl_n_vec=r"$\mathbf{n} = (0, +1)$",
             n_off=(-0.48, 0.12),
             norm_off=(0.34, 0.16),
@@ -727,7 +750,7 @@ def plot_boundary_identification(
             vec_normal_3d=(1.20, 0.0, 0.0),
             vec_tang_3d=(0.0, 1.08, 0.0),
             lbl_normal=r"$u = 0$",
-            lbl_tang=r"$v \neq 0$ livre",
+            lbl_tang=r"$v \neq 0$ free" if is_en else r"$v \neq 0$ livre",
             lbl_n_vec=r"$\mathbf{n} = (+1, 0)$",
             n_off=(0.52, 0.08),
             norm_off=(0.08, 0.24),
@@ -767,12 +790,24 @@ def plot_boundary_identification(
             target_2d=p_t_north,
             box_pos_2d=(-8.45, 2.72),
             leader_start_2d=(-4.40, 2.38),
-            title_str=r"Fronteira Norte ($y = L_y$) — Parede Impermeável",
-            lines_list=[
-                r"Condição $\mathbf{u}\cdot\mathbf{n} = 0$ com $\mathbf{n} = (0, +1)$:",
-                r"anula a componente normal $v = 0$ na face horizontal,",
-                r"mantendo $u$ livre ao longo da margem.",
-            ],
+            title_str=(
+                r"Northern Boundary ($y = L_y$) — Impermeable Solid Wall"
+                if is_en
+                else r"Fronteira Norte ($y = L_y$) — Parede Impermeável"
+            ),
+            lines_list=(
+                [
+                    r"Condition $\mathbf{u}\cdot\mathbf{n} = 0$ with $\mathbf{n} = (0, +1)$:",
+                    r"zeros normal velocity $v = 0$ on the horizontal face,",
+                    r"leaving tangential velocity $u$ free along the wall.",
+                ]
+                if is_en
+                else [
+                    r"Condição $\mathbf{u}\cdot\mathbf{n} = 0$ com $\mathbf{n} = (0, +1)$:",
+                    r"anula a componente normal $v = 0$ na face horizontal,",
+                    r"mantendo $u$ livre ao longo da margem.",
+                ]
+            ),
             title_color=PALETTE["wall_red"],
             align="left",
             rad=-0.12,
@@ -785,12 +820,24 @@ def plot_boundary_identification(
             target_2d=p_t_east,
             box_pos_2d=(3.55, 3.02),
             leader_start_2d=(3.42, 2.78),
-            title_str=r"Fronteira Leste ($x = L_x$) — Parede Impermeável",
-            lines_list=[
-                r"Cabeceira fechada com $\mathbf{n} = (+1, 0)$:",
-                r"impõe componente normal $u = 0$ na face vertical,",
-                r"sem restringir a velocidade tangencial $v$.",
-            ],
+            title_str=(
+                r"Eastern Boundary ($x = L_x$) — Impermeable Solid Wall"
+                if is_en
+                else r"Fronteira Leste ($x = L_x$) — Parede Impermeável"
+            ),
+            lines_list=(
+                [
+                    r"Closed headwall with $\mathbf{n} = (+1, 0)$:",
+                    r"enforces normal velocity $u = 0$ on the vertical face,",
+                    r"without restricting tangential velocity $v$.",
+                ]
+                if is_en
+                else [
+                    r"Cabeceira fechada com $\mathbf{n} = (+1, 0)$:",
+                    r"impõe componente normal $u = 0$ na face vertical,",
+                    r"sem restringir a velocidade tangencial $v$.",
+                ]
+            ),
             title_color=PALETTE["wall_red"],
             align="left",
             rad=0.14,
@@ -803,12 +850,24 @@ def plot_boundary_identification(
             target_2d=p_t_west_sh,
             box_pos_2d=(-9.48, 1.18),
             leader_start_2d=(-5.32, 0.72),
-            title_str=r"Oeste ($x = 0$), Restante da Bacia — Parede Impermeável",
-            lines_list=[
-                r"Trechos rasos fora do canal ($h = 0{,}5\,\mathrm{m}$, $\mathbf{n} = (-1, 0)$):",
-                r"anula a componente normal $u = 0$ nas abas laterais,",
-                r"preservando $v$ tangencial livre.",
-            ],
+            title_str=(
+                r"West ($x = 0$), Rest of Basin — Impermeable Solid Wall"
+                if is_en
+                else r"Oeste ($x = 0$), Restante da Bacia — Parede Impermeável"
+            ),
+            lines_list=(
+                [
+                    r"Shallow shelves outside channel ($h = 0.5\,\mathrm{m}$, $\mathbf{n} = (-1, 0)$):",
+                    r"zeros normal velocity $u = 0$ along lateral flanks,",
+                    r"preserving free tangential velocity $v$.",
+                ]
+                if is_en
+                else [
+                    r"Trechos rasos fora do canal ($h = 0{,}5\,\mathrm{m}$, $\mathbf{n} = (-1, 0)$):",
+                    r"anula a componente normal $u = 0$ nas abas laterais,",
+                    r"preservando $v$ tangencial livre.",
+                ]
+            ),
             title_color=PALETTE["wall_red"],
             align="left",
             rad=-0.12,
@@ -821,12 +880,24 @@ def plot_boundary_identification(
             target_2d=p_t_mouth,
             box_pos_2d=(-9.48, -0.55),
             leader_start_2d=(-5.38, -0.96),
-            title_str=r"Oeste ($x = 0$), Entrada do Canal — Maré Prescrita",
-            lines_list=[
-                r"Fronteira aberta ($y \in [1350, 1650]\,\mathrm{m}$, $h = 5{,}0\,\mathrm{m}$):",
-                r"elevação imposta $\eta(0, y, t) = A\sin(2\pi t / T)$,",
-                r"com $A = 0{,}4\,\mathrm{m}$ e período semidiurno $T = 12\,\mathrm{h}$.",
-            ],
+            title_str=(
+                r"West ($x = 0$), Channel Entrance — Open Tidal Boundary"
+                if is_en
+                else r"Oeste ($x = 0$), Entrada do Canal — Maré Prescrita"
+            ),
+            lines_list=(
+                [
+                    r"Open boundary ($y \in [1350, 1650]\,\mathrm{m}$, $h = 5.0\,\mathrm{m}$):",
+                    r"prescribed elevation $\eta(0, y, t) = A\sin(2\pi t / T)$,",
+                    r"with $A = 0.4\,\mathrm{m}$ and semidiurnal period $T = 12\,\mathrm{h}$.",
+                ]
+                if is_en
+                else [
+                    r"Fronteira aberta ($y \in [1350, 1650]\,\mathrm{m}$, $h = 5{,}0\,\mathrm{m}$):",
+                    r"elevação imposta $\eta(0, y, t) = A\sin(2\pi t / T)$,",
+                    r"com $A = 0{,}4\,\mathrm{m}$ e período semidiurno $T = 12\,\mathrm{h}$.",
+                ]
+            ),
             title_color=PALETTE["z_node"],
             align="left",
             rad=0.14,
@@ -839,12 +910,24 @@ def plot_boundary_identification(
             target_2d=p_t_south,
             box_pos_2d=(4.05, -2.68),
             leader_start_2d=(3.95, -2.52),
-            title_str=r"Fronteira Sul ($y = 0$) — Parede Impermeável ($\mathbf{u}\cdot\mathbf{n} = 0$)",
-            lines_list=[
-                r"Com $\mathbf{n} = (0, -1)$, anula-se apenas a componente normal ($v = 0$).",
-                r"Escorregamento livre: não se impõe artificialmente $u = 0$",
-                r"nas paredes Norte e Sul, respeitando a malha escalonada.",
-            ],
+            title_str=(
+                r"Southern Boundary ($y = 0$) — Impermeable Solid Wall ($\mathbf{u}\cdot\mathbf{n} = 0$)"
+                if is_en
+                else r"Fronteira Sul ($y = 0$) — Parede Impermeável ($\mathbf{u}\cdot\mathbf{n} = 0$)"
+            ),
+            lines_list=(
+                [
+                    r"With $\mathbf{n} = (0, -1)$, only the normal component vanishes ($v = 0$).",
+                    r"Free-slip condition: $u = 0$ is never artificially imposed",
+                    r"along the Northern and Southern walls on the staggered grid.",
+                ]
+                if is_en
+                else [
+                    r"Com $\mathbf{n} = (0, -1)$, anula-se apenas a componente normal ($v = 0$).",
+                    r"Escorregamento livre: não se impõe artificialmente $u = 0$",
+                    r"nas paredes Norte e Sul, respeitando a malha escalonada.",
+                ]
+            ),
             title_color=PALETTE["navy_deep"],
             align="left",
             rad=-0.14,
@@ -854,7 +937,7 @@ def plot_boundary_identification(
         p_ch_lbl = proj(0.0, yc_mouth, Z_DEEP - 0.30)
         crisp_text(
             ax, p_ch_lbl[0] - 0.06, p_ch_lbl[1],
-            r"Canal ($300\,\mathrm{m}$, $h = 5\,\mathrm{m}$)",
+            r"Channel ($300\,\mathrm{m}$, $h = 5\,\mathrm{m}$)" if is_en else r"Canal ($300\,\mathrm{m}$, $h = 5\,\mathrm{m}$)",
             color="#2E241B", stroke_w=0.14, bg_pill=PALETTE["bed_front"], pad=0.03,
             fontsize=7.75, fontweight="bold", ha="center", va="center", rotation=-14.5, zorder=22
         )
@@ -869,14 +952,19 @@ def plot_boundary_identification(
         # ===================================================================
         # CAMADA 5: ROSA DOS VENTOS CARTOGRÁFICA 3D (MARGEM INFERIOR ESQUERDA LIVRE)
         # ===================================================================
-        draw_compass_rose_3d(ax, center_2d=(-6.95, -2.95), scale=1.08, zorder=26)
+        draw_compass_rose_3d(ax, center_2d=(-6.95, -2.95), scale=1.08, is_en=is_en, zorder=26)
 
         # Faixa-síntese booktabs no rodapé (bem abaixo do vértice inferior Y = -3.64 da bacia!)
         ax.plot([-9.45, 9.25], [-4.16, -4.16], color=PALETTE["ink_muted"], lw=0.75, alpha=0.55, zorder=10)
         crisp_text(
             ax, -0.10, -4.46,
-            r"Síntese física e discreta da parede impermeável: $\;\mathbf{u}\cdot\mathbf{n} = u_n = 0\;$ "
-            r"$\Longrightarrow$ bloqueia apenas o fluxo normal à fronteira ($u_n = 0$), preservando a velocidade tangencial $u_\tau$ livre",
+            (
+                r"Physical and discrete impermeable solid wall summary: $\;\mathbf{u}\cdot\mathbf{n} = u_n = 0\;$ "
+                r"$\Longrightarrow$ blocks only the normal boundary flux ($u_n = 0$), preserving free tangential velocity $u_\tau$"
+                if is_en
+                else r"Síntese física e discreta da parede impermeável: $\;\mathbf{u}\cdot\mathbf{n} = u_n = 0\;$ "
+                r"$\Longrightarrow$ bloqueia apenas o fluxo normal à fronteira ($u_n = 0$), preservando a velocidade tangencial $u_\tau$ livre"
+            ),
             color=PALETTE["ink_primary"], stroke_w=0.16,
             fontsize=8.65, fontweight="bold", ha="center", va="center", zorder=27,
         )
@@ -888,10 +976,10 @@ def plot_boundary_identification(
 
         plt.tight_layout(pad=0.10)
 
-        FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+        target_dir.mkdir(parents=True, exist_ok=True)
         saved_paths = {}
         for fmt in save_formats:
-            out_path = FIGURES_DIR / f"{output_stem}.{fmt}"
+            out_path = target_dir / f"{output_stem}.{fmt}"
             save_kw = dict(
                 format=fmt,
                 bbox_inches="tight",

@@ -10,9 +10,9 @@ subtitle: "Distribuição de Autovalores, Número de Condição, Estimadores Mat
 A diagonalização densa de referência (`numpy.linalg.eigvalsh`) revela dois regimes espectrais induzidos pelo contraste $10:1$ entre canal ($5{,}0\ \mathrm{m}$) e plataforma ($0{,}5\ \mathrm{m}$): um denso agrupamento de modos da plataforma próximo a $\lambda \gtrsim 1$ e uma cauda estendida de modos do canal até $\lambda_{\max} = 52{,}819746$ (grossa, $\kappa_2 = 52{,}716864$) e $\lambda_{\max} = 549{,}520284$ (fina, $\kappa_2 = 548{,}456405$).
 
 ::: {layout-ncol=2}
-![Espectro completo ordenado na malha grossa 40 × 20 (N = 800).](../../docs/computational_work/figures/results/swe_full_spectrum_coarse.png)
+![Espectro completo ordenado na malha grossa 40 × 20 (N = 800).](../../docs/computational_work/figures/pt-BR/results/swe_full_spectrum_coarse.png)
 
-![Espectro completo ordenado na malha fina 120 × 60 (N = 7200).](../../docs/computational_work/figures/results/swe_full_spectrum_fine.png)
+![Espectro completo ordenado na malha fina 120 × 60 (N = 7200).](../../docs/computational_work/figures/pt-BR/results/swe_full_spectrum_fine.png)
 :::
 
 ## Estimadores Matrix-Free de Extremos Espectrais

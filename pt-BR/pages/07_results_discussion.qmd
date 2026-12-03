@@ -10,11 +10,11 @@ subtitle: "Síntese dos Achados Experimentais, Escalabilidade JAX CPU, Interpret
 Em CPU (`JAX 0.10.2`, `float64`, compilação XLA), a versão JAX reproduz os resultados NumPy em $120\ \mathrm{h}$ com erro final de $10^{-12}$–$10^{-11}$, atingindo *speedups* de **`4.90x`** ($40\times 20$) e **`5.44x`** ($120\times 60$) em 12 passos e expoente empírico de escalabilidade de **`1.397`** até $480 \times 240$ ($115\,200$ células). Os tempos NumPy para $240\times 120$ e $480\times 240$ não foram executados e são apresentados como indisponíveis.
 
 ::: {layout-ncol=3}
-![Comparação de tempo por passo NumPy vs. JAX CPU.](../../docs/computational_work/figures/results/stage7_numpy_jax_cpu_comparison.png)
+![Comparação de tempo por passo NumPy vs. JAX CPU.](../../docs/computational_work/figures/pt-BR/results/stage7_numpy_jax_cpu_comparison.png)
 
-![Escalabilidade JAX CPU de 800 a 115.200 células.](../../docs/computational_work/figures/results/stage7_jax_cpu_scalability.png)
+![Escalabilidade JAX CPU de 800 a 115.200 células.](../../docs/computational_work/figures/pt-BR/results/stage7_jax_cpu_scalability.png)
 
-![Diferenças transitórias sob refinamento espacial em 1,5 h e 3,0 h.](../../docs/computational_work/figures/results/stage7_spatial_convergence.png)
+![Diferenças transitórias sob refinamento espacial em 1,5 h e 3,0 h.](../../docs/computational_work/figures/pt-BR/results/stage7_spatial_convergence.png)
 :::
 
 ## Explorador Interativo de Escalabilidade JAX CPU

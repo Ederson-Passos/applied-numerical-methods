@@ -9,13 +9,13 @@ subtitle: "Malha Escalonada, Operadores Conservativos, Advecção ELM e Identida
 
 Para evitar o desacoplamento *checkerboard* entre elevação e velocidade, adota-se a malha escalonada tipo C de Arakawa: $\eta_{i,j}$ e $h_{i,j}$ nos centros `(Ny, Nx)`, $u_{i+1/2,j}$ nas faces verticais `(Ny, Nx + 1)` e $v_{i,j+1/2}$ nas faces horizontais `(Ny + 1, Nx)`. Nas interfaces batimétricas $y = 1350\ \mathrm{m}$ e $1650\ \mathrm{m}$, a profundidade da face recebe a média aritmética $h_v = (5{,}0 + 0{,}5)/2 = 2{,}75\ \mathrm{m}$ (`Células 14, 105`).
 
-![Arranjo escalonado das variáveis frente ao ponto cego de malhas colocalizadas.](../../docs/computational_work/figures/swe_staggered_grid.png)
+![Arranjo escalonado das variáveis frente ao ponto cego de malhas colocalizadas.](../../docs/computational_work/figures/pt-BR/swe_staggered_grid.png)
 
 ## Operadores Gradiente, Divergência e Contorno
 
 Para faces internas, $(G_x\eta)_{i+1/2,j} = (\eta_{i+1,j}-\eta_{i,j})/\Delta x$ e $(G_y\eta)_{i,j+1/2} = (\eta_{i,j+1}-\eta_{i,j})/\Delta y$; nos centros, $(D\mathbf{q})_{i,j} = (q^x_{i+1/2,j}-q^x_{i-1/2,j})/\Delta x + (q^y_{i,j+1/2}-q^y_{i,j-1/2})/\Delta y$. Na boca oeste aberta ($x_{1/2} = 0$), o gradiente normal usa a meia-célula $\Delta x / 2$: $(G_x\eta)_{1/2,j}^{k+1} = 2(\eta_{0,j}^{k+1} - \eta_b^{k+1})/\Delta x$.
 
-![Mapa discreto de condições de contorno e sinal harmônico de maré M2 prescrito na entrada oeste.](../../docs/computational_work/figures/results/swe_tidal_boundary_forcing.png)
+![Mapa discreto de condições de contorno e sinal harmônico de maré M2 prescrito na entrada oeste.](../../docs/computational_work/figures/pt-BR/results/swe_tidal_boundary_forcing.png)
 
 ## Método Euleriano–Lagrangiano (ELM) e Verificação Discreta
 

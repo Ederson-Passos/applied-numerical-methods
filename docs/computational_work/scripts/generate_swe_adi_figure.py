@@ -44,6 +44,7 @@ Outputs:
 """
 
 import glob
+import os
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -178,7 +179,25 @@ def draw_tridiag_matrix_stack(
                         ))
 
 
-def build_figure():
+def _resolve_locale_and_out_dir(lang=None):
+    env_lang = os.environ.get("SWE_LOCALE", "").strip()
+    base_dir = Path(__file__).resolve().parent.parent / "figures"
+    if lang is not None:
+        lang_eff = "en" if lang == "en" else "pt-BR"
+        out_dir = base_dir / lang_eff
+    elif env_lang in ("en", "pt-BR"):
+        lang_eff = env_lang
+        out_dir = base_dir / lang_eff
+    else:
+        lang_eff = "pt-BR"
+        out_dir = base_dir
+    return lang_eff, out_dir
+
+
+def build_figure(lang=None):
+    lang_eff, out_dir = _resolve_locale_and_out_dir(lang)
+    is_en = lang_eff == "en"
+
     fig, ax = plt.subplots(figsize=(15.6, 9.1), dpi=300)
     fig.patch.set_facecolor(PALETTE["bg_canvas"])
     ax.set_facecolor(PALETTE["bg_canvas"])
@@ -193,13 +212,21 @@ def build_figure():
 
     crisp_text(
         ax, xc_L, 4.25,
-        r"1. Pilar A — Esquema 2D Acoplado: Estêncil em Cruz e Matriz Pentadiagonal",
+        (
+            r"1. Pillar A — Coupled 2D Scheme: Five-Point Stencil and Pentadiagonal Matrix"
+            if is_en
+            else r"1. Pilar A — Esquema 2D Acoplado: Estêncil em Cruz e Matriz Pentadiagonal"
+        ),
         color=PALETTE["u_node"], stroke_w=0.20,
         fontsize=10.8, fontweight="bold", ha="center", va="bottom", zorder=28
     )
     crisp_text(
         ax, xc_L, 4.00,
-        r"Acopla simultaneamente $x$ e $y$ em $t_{k+1}$ $\;\Longrightarrow\;$ 1 sistema global $N \times N$ de banda larga ($N = m\cdot n$)",
+        (
+            r"Couples $x$ and $y$ simultaneously at $t_{k+1}$ $\;\Longrightarrow\;$ 1 wide-band $N \times N$ global system ($N = m\cdot n$)"
+            if is_en
+            else r"Acopla simultaneamente $x$ e $y$ em $t_{k+1}$ $\;\Longrightarrow\;$ 1 sistema global $N \times N$ de banda larga ($N = m\cdot n$)"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.15,
         fontsize=9.1, ha="center", va="top", zorder=28
     )
@@ -214,7 +241,11 @@ def build_figure():
 
     crisp_text(
         ax, gx_L + 2 * cs_L, gy_L + 4 * cs_L + 0.34,
-        r"Malha 2D ($n \times m$) com Estêncil 5-Pontos (+)",
+        (
+            r"2D Grid ($n \times m$) with Five-Point Stencil (+)"
+            if is_en
+            else r"Malha 2D ($n \times m$) com Estêncil 5-Pontos (+)"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.17,
         fontsize=9.2, fontweight="bold", ha="center", va="bottom", zorder=25
     )
@@ -295,9 +326,15 @@ def build_figure():
     # Brief explanation below the 2D cross grid
     crisp_text(
         ax, gx_L + 2 * cs_L, gy_L - 0.52,
-        "Vizinhos Leste/Oeste ($\\pm 1$ na matriz)\n"
-        "e Norte/Sul ($\\pm n$ na matriz)\n"
-        "acoplados ao mesmo tempo.",
+        (
+            "East/West ($\\pm 1$ in matrix) and\n"
+            "North/South ($\\pm n$ in matrix)\n"
+            "neighbors coupled simultaneously."
+            if is_en
+            else "Vizinhos Leste/Oeste ($\\pm 1$ na matriz)\n"
+            "e Norte/Sul ($\\pm n$ na matriz)\n"
+            "acoplados ao mesmo tempo."
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.13,
         fontsize=8.1, fontstyle="italic", ha="center", va="top", linespacing=1.22, zorder=20
     )
@@ -314,7 +351,7 @@ def build_figure():
 
     crisp_text(
         ax, mx_L + 0.5 * msize_L, my_L + msize_L + 0.25,
-        r"Matriz Pentadiagonal $A$ ($N \times N$)",
+        r"Pentadiagonal Matrix $A$ ($N \times N$)" if is_en else r"Matriz Pentadiagonal $A$ ($N \times N$)",
         color=PALETTE["ink_primary"], stroke_w=0.17,
         fontsize=9.2, fontweight="bold", ha="center", va="bottom", zorder=25
     )
@@ -384,7 +421,11 @@ def build_figure():
     )
     crisp_text(
         ax, 0.5 * (x_bw_0 + x_bw_1), y_bw_brk - 0.08,
-        r"Banda larga de distância $n$" + "\n" + r"(vizinhos Norte/Sul afastados)",
+        (
+            r"Wide bandwidth of offset $n$" + "\n" + r"(distant North/South neighbors)"
+            if is_en
+            else r"Banda larga de distância $n$" + "\n" + r"(vizinhos Norte/Sul afastados)"
+        ),
         color=PALETTE["v_node"], stroke_w=0.15,
         fontsize=8.1, fontweight="bold", ha="center", va="top", linespacing=1.16, zorder=22
     )
@@ -399,7 +440,11 @@ def build_figure():
     )
     crisp_text(
         ax, mx_L + msize_L - 0.05, my_L + msize_L - 0.10,
-        "Zeros dentro da banda\nsofreriam fill-in na\neliminação direta!",
+        (
+            "In-band zeros would\nsuffer fill-in under\ndirect elimination!"
+            if is_en
+            else "Zeros dentro da banda\nsofreriam fill-in na\neliminação direta!"
+        ),
         color=PALETTE["u_node"], stroke_w=0.15, bg_pill=PALETTE["cell_alert"], pad=0.10,
         fontsize=7.9, fontweight="bold", ha="right", va="top", linespacing=1.15, zorder=24
     )
@@ -412,18 +457,31 @@ def build_figure():
 
     crisp_text(
         ax, xc_L, -1.48,
-        r"Estrutura das 5 Diagonais de $A\,\mathbf{z}^{k+1} = \mathbf{b}$ e Custo de Resolução",
+        (
+            r"Five-Diagonal Structure of $A\,\mathbf{z}^{k+1} = \mathbf{b}$ and Solver Cost"
+            if is_en
+            else r"Estrutura das 5 Diagonais de $A\,\mathbf{z}^{k+1} = \mathbf{b}$ e Custo de Resolução"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.18,
         fontsize=9.5, fontweight="bold", ha="center", va="top", zorder=25
     )
 
     # 4 legend items for the matrix structure
-    leg_items_L = [
-        (PALETTE["z_node"], "Diagonal principal:", r"célula central $z_{i,j}^{k+1}$ ($>0$, dominante)"),
-        (PALETTE["u_node"], r"2 diagonais adjacentes ($\pm 1$):", r"vizinhos Leste/Oeste ($z_{i\pm 1, j}^{k+1}$)"),
-        (PALETTE["v_node"], r"2 diagonais afastadas ($\pm n$):", r"vizinhos Norte/Sul ($z_{i, j\pm 1}^{k+1}$)"),
-        ("#E5B3A3", "Faixa interna (fill-in):", "zeros preenchidos se usar Gauss direto"),
-    ]
+    leg_items_L = (
+        [
+            (PALETTE["z_node"], "Main diagonal:", r"central cell $z_{i,j}^{k+1}$ ($>0$, dominant)"),
+            (PALETTE["u_node"], r"2 adjacent diagonals ($\pm 1$):", r"East/West neighbors ($z_{i\pm 1, j}^{k+1}$)"),
+            (PALETTE["v_node"], r"2 distant diagonals ($\pm n$):", r"North/South neighbors ($z_{i, j\pm 1}^{k+1}$)"),
+            ("#E5B3A3", "Inner band (fill-in):", "zeros filled under direct elimination"),
+        ]
+        if is_en
+        else [
+            (PALETTE["z_node"], "Diagonal principal:", r"célula central $z_{i,j}^{k+1}$ ($>0$, dominante)"),
+            (PALETTE["u_node"], r"2 diagonais adjacentes ($\pm 1$):", r"vizinhos Leste/Oeste ($z_{i\pm 1, j}^{k+1}$)"),
+            (PALETTE["v_node"], r"2 diagonais afastadas ($\pm n$):", r"vizinhos Norte/Sul ($z_{i, j\pm 1}^{k+1}$)"),
+            ("#E5B3A3", "Faixa interna (fill-in):", "zeros preenchidos se usar Gauss direto"),
+        ]
+    )
 
     for idx_l, (col_l, tit_l, desc_l) in enumerate(leg_items_L):
         yl = -2.00 - idx_l * 0.45
@@ -445,8 +503,13 @@ def build_figure():
     # Bottom summary pill for Left Panel
     crisp_text(
         ax, xc_L, -4.15,
-        r"Na prática, usa Métodos Iterativos (ex.: Gradiente Conjugado Pré-condicionado / SOR)" + "\n"
-        + r"Vantagem: preserva simetria 2D plena mesmo para $\Delta t$ muito grande",
+        (
+            r"Solved via Iterative Methods (e.g., Preconditioned Conjugate Gradient / SOR)" + "\n"
+            + r"Advantage: preserves full 2D symmetry even for very large $\Delta t$"
+            if is_en
+            else r"Na prática, usa Métodos Iterativos (ex.: Gradiente Conjugado Pré-condicionado / SOR)" + "\n"
+            + r"Vantagem: preserva simetria 2D plena mesmo para $\Delta t$ muito grande"
+        ),
         color=PALETTE["u_node"], stroke_w=0.16, bg_pill=PALETTE["cell_alert"], pad=0.18,
         fontsize=8.6, fontweight="bold", ha="center", va="center", linespacing=1.24, zorder=25
     )
@@ -458,13 +521,21 @@ def build_figure():
 
     crisp_text(
         ax, xc_R, 4.25,
-        r"2. Pilar C — Variante ADI: Decomposição em Sistemas Tridiagonais 1D",
+        (
+            r"2. Pillar C — ADI Variant: Decomposition into 1D Tridiagonal Systems"
+            if is_en
+            else r"2. Pilar C — Variante ADI: Decomposição em Sistemas Tridiagonais 1D"
+        ),
         color=PALETTE["z_node"], stroke_w=0.20,
         fontsize=10.8, fontweight="bold", ha="center", va="bottom", zorder=28
     )
     crisp_text(
         ax, xc_R, 4.00,
-        r"Divide $\Delta t$ em 2 meios-passos ($\Delta t/2$) $\;\Longrightarrow\;$ desacopla linhas e colunas em matrizes de 3 diagonais",
+        (
+            r"Splits $\Delta t$ into 2 half-steps ($\Delta t/2$) $\;\Longrightarrow\;$ decouples rows and columns into 3-diagonal matrices"
+            if is_en
+            else r"Divide $\Delta t$ em 2 meios-passos ($\Delta t/2$) $\;\Longrightarrow\;$ desacopla linhas e colunas em matrizes de 3 diagonais"
+        ),
         color=PALETTE["ink_primary"], stroke_w=0.15,
         fontsize=9.1, ha="center", va="top", zorder=28
     )
@@ -474,7 +545,11 @@ def build_figure():
     # -----------------------------------------------------------------------
     crisp_text(
         ax, 0.15, 3.42,
-        r"Nível 1 ($t_k \rightarrow t_{k+1/2}$ — Varredura em $x$): $u^{k+1/2},\, z^{k+1/2}$ implícitos; direção $y$ explícita ($t_k$)",
+        (
+            r"Stage 1 ($t_k \rightarrow t_{k+1/2}$ — $x$-Sweep): implicit $u^{k+1/2},\, z^{k+1/2}$; explicit $y$-direction ($t_k$)"
+            if is_en
+            else r"Nível 1 ($t_k \rightarrow t_{k+1/2}$ — Varredura em $x$): $u^{k+1/2},\, z^{k+1/2}$ implícitos; direção $y$ explícita ($t_k$)"
+        ),
         color=PALETTE["u_node"], stroke_w=0.18,
         fontsize=9.4, fontweight="bold", ha="left", va="bottom", zorder=26
     )
@@ -512,14 +587,18 @@ def build_figure():
                 )
         # Row label on the left
         crisp_text(
-            ax, gx_R1 - 0.12, yc_s, rf"Linha $j_{iy+1}$",
+            ax, gx_R1 - 0.12, yc_s, rf"Row $j_{iy+1}$" if is_en else rf"Linha $j_{iy+1}$",
             color=PALETTE["u_node"], stroke_w=0.14,
             fontsize=7.9, fontweight="bold", ha="right", va="center", zorder=15
         )
 
     crisp_text(
         ax, gx_R1 + 2 * cs_R, gy_R1 - 0.14,
-        r"$m$ faixas horizontais independentes" + "\n" + r"(acopla só $i-1,\, i,\, i+1$)",
+        (
+            r"$m$ independent horizontal strips" + "\n" + r"(couples only $i-1,\, i,\, i+1$)"
+            if is_en
+            else r"$m$ faixas horizontais independentes" + "\n" + r"(acopla só $i-1,\, i,\, i+1$)"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.13,
         fontsize=8.1, fontstyle="italic", ha="center", va="top", linespacing=1.18, zorder=20
     )
@@ -532,7 +611,7 @@ def build_figure():
     )
     crisp_text(
         ax, 3.60, gy_R1 + 1.62,
-        "colapsa em",
+        "reduces to" if is_en else "colapsa em",
         color=PALETTE["u_node"], stroke_w=0.14,
         fontsize=8.0, fontstyle="italic", ha="center", va="bottom", zorder=22
     )
@@ -547,17 +626,29 @@ def build_figure():
     # Label next to Nível 1 Tridiagonal Stack
     crisp_text(
         ax, 7.12, 2.35,
-        r"$m$ Sistemas Tridiagonais" + "\n" + r"independentes ($n \times n$)",
+        (
+            r"$m$ Independent Tridiagonal" + "\n" + r"Systems ($n \times n$)"
+            if is_en
+            else r"$m$ Sistemas Tridiagonais" + "\n" + r"independentes ($n \times n$)"
+        ),
         color=PALETTE["u_node"], stroke_w=0.18,
         fontsize=9.2, fontweight="bold", ha="left", va="center", linespacing=1.20, zorder=25
     )
     crisp_text(
         ax, 7.12, 1.55,
-        "• Apenas 3 diagonais compactas:\n"
-        "   sub ($-1$), principal ($0$), super ($+1$)\n"
-        "• Semibanda mínima ($p = 1$, sem lacunas)\n"
-        "• Zero preenchimento (fill-in)\n"
-        "• Cada linha $j$ resolvida em paralelo",
+        (
+            "• Only 3 compact diagonals:\n"
+            "   sub ($-1$), main ($0$), super ($+1$)\n"
+            "• Unit half-bandwidth ($p = 1$, no gaps)\n"
+            "• Zero fill-in\n"
+            "• Each row $j$ solved in parallel"
+            if is_en
+            else "• Apenas 3 diagonais compactas:\n"
+            "   sub ($-1$), principal ($0$), super ($+1$)\n"
+            "• Semibanda mínima ($p = 1$, sem lacunas)\n"
+            "• Zero preenchimento (fill-in)\n"
+            "• Cada linha $j$ resolvida em paralelo"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.13,
         fontsize=8.1, ha="left", va="center", linespacing=1.26, zorder=25
     )
@@ -570,7 +661,11 @@ def build_figure():
     # -----------------------------------------------------------------------
     crisp_text(
         ax, 0.15, -0.32,
-        r"Nível 2 ($t_{k+1/2} \rightarrow t_{k+1}$ — Varredura em $y$): $v^{k+1},\, z^{k+1}$ implícitos; direção $x$ explícita ($t_{k+1/2}$)",
+        (
+            r"Stage 2 ($t_{k+1/2} \rightarrow t_{k+1}$ — $y$-Sweep): implicit $v^{k+1},\, z^{k+1}$; explicit $x$-direction ($t_{k+1/2}$)"
+            if is_en
+            else r"Nível 2 ($t_{k+1/2} \rightarrow t_{k+1}$ — Varredura em $y$): $v^{k+1},\, z^{k+1}$ implícitos; direção $x$ explícita ($t_{k+1/2}$)"
+        ),
         color=PALETTE["v_node"], stroke_w=0.18,
         fontsize=9.4, fontweight="bold", ha="left", va="top", zorder=26
     )
@@ -613,7 +708,11 @@ def build_figure():
 
     crisp_text(
         ax, gx_R2 + 2 * (cs_R + col_gap) - 0.05, gy_R2 - 0.14,
-        r"$n$ faixas verticais independentes" + "\n" + r"(acopla só $j-1,\, j,\, j+1$)",
+        (
+            r"$n$ independent vertical strips" + "\n" + r"(couples only $j-1,\, j,\, j+1$)"
+            if is_en
+            else r"$n$ faixas verticais independentes" + "\n" + r"(acopla só $j-1,\, j,\, j+1$)"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.13,
         fontsize=8.1, fontstyle="italic", ha="center", va="top", linespacing=1.18, zorder=20
     )
@@ -626,7 +725,7 @@ def build_figure():
     )
     crisp_text(
         ax, 3.65, gy_R2 + 1.42,
-        "colapsa em",
+        "reduces to" if is_en else "colapsa em",
         color=PALETTE["v_node"], stroke_w=0.14,
         fontsize=8.0, fontstyle="italic", ha="center", va="bottom", zorder=22
     )
@@ -641,16 +740,27 @@ def build_figure():
     # Label next to Nível 2 Tridiagonal Stack
     crisp_text(
         ax, 7.12, -1.65,
-        r"$n$ Sistemas Tridiagonais" + "\n" + r"independentes ($m \times m$)",
+        (
+            r"$n$ Independent Tridiagonal" + "\n" + r"Systems ($m \times m$)"
+            if is_en
+            else r"$n$ Sistemas Tridiagonais" + "\n" + r"independentes ($m \times m$)"
+        ),
         color=PALETTE["v_node"], stroke_w=0.18,
         fontsize=9.2, fontweight="bold", ha="left", va="center", linespacing=1.20, zorder=25
     )
     crisp_text(
         ax, 7.12, -2.45,
-        "• Mesma estrutura de 3 diagonais:\n"
-        "   sub ($-1$), principal ($0$), super ($+1$)\n"
-        "• Usa estado intermediário $t_{k+1/2}$\n"
-        "• Cada coluna $i$ resolvida em paralelo",
+        (
+            "• Same 3-diagonal structure:\n"
+            "   sub ($-1$), main ($0$), super ($+1$)\n"
+            "• Uses intermediate state $t_{k+1/2}$\n"
+            "• Each column $i$ solved in parallel"
+            if is_en
+            else "• Mesma estrutura de 3 diagonais:\n"
+            "   sub ($-1$), principal ($0$), super ($+1$)\n"
+            "• Usa estado intermediário $t_{k+1/2}$\n"
+            "• Cada coluna $i$ resolvida em paralelo"
+        ),
         color=PALETTE["ink_secondary"], stroke_w=0.13,
         fontsize=8.1, ha="left", va="center", linespacing=1.26, zorder=25
     )
@@ -658,8 +768,13 @@ def build_figure():
     # Bottom Synthesis Badge for Right Panel (Algoritmo de Thomas)
     crisp_text(
         ax, xc_R, -4.15,
-        r"Algoritmo de Thomas (Eliminação Direta e Exata em 3 Diagonais): Custo Estritamente Linear $\mathcal{O}(N)$" + "\n"
-        + r"Naturalmente vetorizável ($\approx 60\%$ menos tempo de CPU; exige $\Delta t$ moderado para evitar erro de divisão direcional)",
+        (
+            r"Batched Thomas Algorithm (TDMA, Exact Direct 3-Diagonal Solve): Strictly Linear Cost $\mathcal{O}(N)$" + "\n"
+            + r"Naturally vectorizable ($\approx 60\%$ less CPU time; requires moderate $\Delta t$ to limit directional splitting error)"
+            if is_en
+            else r"Algoritmo de Thomas (Eliminação Direta e Exata em 3 Diagonais): Custo Estritamente Linear $\mathcal{O}(N)$" + "\n"
+            + r"Naturalmente vetorizável ($\approx 60\%$ menos tempo de CPU; exige $\Delta t$ moderado para evitar erro de divisão direcional)"
+        ),
         color=PALETTE["z_node"], stroke_w=0.16, bg_pill=PALETTE["cell_focus"], pad=0.18,
         fontsize=8.6, fontweight="bold", ha="center", va="center", linespacing=1.24, zorder=25
     )
@@ -672,7 +787,6 @@ def build_figure():
 
     plt.tight_layout(pad=0.12)
 
-    out_dir = Path(__file__).resolve().parent.parent / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     svg_path = out_dir / "swe_adi_vs_pentadiagonal.svg"
@@ -682,6 +796,7 @@ def build_figure():
     fig.savefig(svg_path, format="svg", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(pdf_path, format="pdf", bbox_inches="tight", facecolor=fig.get_facecolor())
     fig.savefig(png_path, format="png", dpi=300, bbox_inches="tight", facecolor=fig.get_facecolor())
+    plt.close(fig)
     print(f"Saved: {svg_path}")
     print(f"Saved: {pdf_path}")
     print(f"Saved: {png_path}")

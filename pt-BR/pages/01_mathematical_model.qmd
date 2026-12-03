@@ -25,13 +25,13 @@ $$
 \gamma = \frac{g \sqrt{u^2 + v^2}}{C_z^2 H}.
 $$
 
-![Domínio físico, escalas geométricas, batimetria h(x, y), elevação da superfície livre η(x, y, t) e profundidade total H = h + η.](../../docs/computational_work/figures/swe_physical_domain.png)
+![Domínio físico, escalas geométricas, batimetria h(x, y), elevação da superfície livre η(x, y, t) e profundidade total H = h + η.](../../docs/computational_work/figures/pt-BR/swe_physical_domain.png)
 
 ## Estrutura Hiperbólica e Cone Característico
 
 Na forma hiperbólica de primeira ordem $\partial_t W + A(W)\partial_x W + B(W)\partial_y W = D(W)$ com $W = [\eta, u, v]^\top$, a condição $\det(qI + rA + sB) = 0$ fatora-se em $(q + ur + vs)\bigl[(q + ur + vs)^2 - gH(r^2 + s^2)\bigr] = 0$, separando a advecção lenta do fluido ($\mathbf{u}$) das ondas rápidas de gravidade superficial com celeridade $c = \sqrt{gH}$.
 
-![Cone característico no espaço-tempo separando a advecção lenta do fluido da propagação rápida de ondas de gravidade superficial.](../../docs/computational_work/figures/swe_characteristic_cone.png)
+![Cone característico no espaço-tempo separando a advecção lenta do fluido da propagação rápida de ondas de gravidade superficial.](../../docs/computational_work/figures/pt-BR/swe_characteristic_cone.png)
 
 ## Domínio Físico, Batimetria e Condições de Contorno
 
@@ -49,7 +49,7 @@ $$
 - **Fronteira aberta oeste ($\Gamma_{\mathrm{open}} = \{0\} \times [1350, 1650]\ \mathrm{m}$):** maré semidiurna $M_2$ com $A = 0{,}4\ \mathrm{m}$ e $T = 12\ \mathrm{h}$ ($43\,200\ \mathrm{s}$), $\eta_b(t) = A\sin(2\pi t / T)$.
 - **Paredes sólidas impermeáveis ($\Gamma_{\mathrm{closed}}$):** $\mathbf{u} \cdot \mathbf{n} = 0$.
 
-![Relevo batimétrico na malha fina (120 × 60 células, Δx = Δy = 50 m) e seção transversal do canal de 5,0 m entre plataformas de 0,5 m.](../../docs/computational_work/figures/swe_bathymetry_fine.png)
+![Relevo batimétrico na malha fina (120 × 60 células, Δx = Δy = 50 m) e seção transversal do canal de 5,0 m entre plataformas de 0,5 m.](../../docs/computational_work/figures/pt-BR/swe_bathymetry_fine.png)
 
 | Parâmetro / Atributo de Discretização | Símbolo | Valor Documentado |
 | :--- | :---: | :--- |

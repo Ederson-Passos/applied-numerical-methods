@@ -28,6 +28,8 @@ jobs:
       - name: Validate bilingual notebook parity and manuscript sources
         run: |
           python3 docs/computational_work/scripts/i18n/validate_notebooks_parity.py
+          python3 docs/computational_work/scripts/i18n/validate_figure_localization.py
+          python3 docs/i18n/generate_figure_inventory.py --check
           test -f docs/i18n/glossary.md
           test -f docs/i18n/figure_inventory.md
           test -f docs/manuscript/en/main.tex
@@ -57,7 +59,10 @@ jobs:
           cp docs/computational_work/docs/1-s2.0-002199919090091E-main.pdf _site/docs/computational_work/docs/
           cp docs/manuscript/en/main.pdf _site/docs/manuscript/en/main.pdf
           cp docs/manuscript/pt-BR/main.pdf _site/docs/manuscript/pt-BR/main.pdf
-          find docs/computational_work/figures -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.gif' \) -exec cp --parents {} _site/ \;
+          find docs/computational_work/figures -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.gif' -o -name '*.svg' -o -name '*.pdf' \) -exec cp --parents {} _site/ \;
+
+      - name: Add language metadata and section-preserving language links
+        run: python3 docs/i18n/postprocess_site_seo.py _site
 
       - name: Verify localized HTML outputs and shared assets
         run: |

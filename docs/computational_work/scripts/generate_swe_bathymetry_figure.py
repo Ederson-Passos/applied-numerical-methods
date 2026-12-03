@@ -13,6 +13,7 @@ além da exibição inline na célula do notebook.
 
 import glob
 import logging
+import os
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -93,18 +94,35 @@ def _infer_domain_and_channel(grid):
     return xf, yf, Lx, Ly, y_min, y_max
 
 
+def _resolve_locale_and_out_dir(lang=None):
+    env_lang = os.environ.get("SWE_LOCALE", "").strip()
+    if lang is not None:
+        lang_eff = "en" if lang == "en" else "pt-BR"
+        out_dir = FIGURES_DIR / lang_eff
+    elif env_lang in ("en", "pt-BR"):
+        lang_eff = env_lang
+        out_dir = FIGURES_DIR / lang_eff
+    else:
+        lang_eff = "pt-BR"
+        out_dir = FIGURES_DIR
+    return lang_eff, out_dir
+
+
 def plot_bathymetry_fine(
     grid_fine,
     output_stem="swe_bathymetry_fine",
     save_formats=("png", "svg", "pdf"),
     show=True,
     return_paths=False,
+    lang=None,
 ):
     """
     Gera a prancha batimétrica da malha refinada de Casulli (planta 2D + barra
-    hidrográfica + corte transversal A-A' alinhado em y), sobrescrevendo os
-    arquivos em `../figures/` a cada execução.
+    hidrográfica + corte transversal A-A' alinhado em y).
     """
+    lang_eff, target_dir = _resolve_locale_and_out_dir(lang)
+    is_en = lang_eff == "en"
+
     rc_vintage = {
         "font.family": "Latin Modern Roman" if _HAS_LM else "serif",
         "mathtext.fontset": "cm",
@@ -188,7 +206,7 @@ def plot_bathymetry_fine(
         ax_map.add_patch(arr_in)
         ax_map.text(
             130, y_channel_max + 85,
-            r"Boca aberta: Maré $M_2$ ($\Gamma_{\mathrm{aberta}}$)",
+            r"Open mouth: $M_2$ tide ($\Gamma_{\mathrm{open}}$)" if is_en else r"Boca aberta: Maré $M_2$ ($\Gamma_{\mathrm{aberta}}$)",
             fontsize=8.1, fontweight="bold", color=PALETTE_BATHY["amber_tide"],
             ha="left", va="bottom",
             bbox=dict(
@@ -223,7 +241,11 @@ def plot_bathymetry_fine(
         # Anotações batimétricas nas três faixas do domínio
         ax_map.text(
             Lx - 130, Ly - 210,
-            rf"Planície rasa norte: $h = 0{{,}}5\,\mathrm{{m}}$ (${n_sh_top}$ fileiras)",
+            (
+                rf"Northern shallow shelf: $h = 0.5\,\mathrm{{m}}$ (${n_sh_top}$ rows)"
+                if is_en
+                else rf"Planície rasa norte: $h = 0{{,}}5\,\mathrm{{m}}$ (${n_sh_top}$ fileiras)"
+            ),
             fontsize=8.2, color=PALETTE_BATHY["ink_secondary"], ha="right", va="top",
             bbox=dict(
                 boxstyle="square,pad=0.16",
@@ -235,7 +257,11 @@ def plot_bathymetry_fine(
         )
         ax_map.text(
             Lx - 130, 0.5 * (y_channel_min + y_channel_max),
-            rf"Canal profundo: $h = 5{{,}}0\,\mathrm{{m}}$ ($300\,\mathrm{{m}} = {n_ch_rows}$ fileiras)",
+            (
+                rf"Deep channel: $h = 5.0\,\mathrm{{m}}$ ($300\,\mathrm{{m}} = {n_ch_rows}$ rows)"
+                if is_en
+                else rf"Canal profundo: $h = 5{{,}}0\,\mathrm{{m}}$ ($300\,\mathrm{{m}} = {n_ch_rows}$ fileiras)"
+            ),
             fontsize=8.2, fontweight="bold", color=PALETTE_BATHY["navy_deep"],
             ha="right", va="center",
             bbox=dict(
@@ -248,7 +274,11 @@ def plot_bathymetry_fine(
         )
         ax_map.text(
             Lx - 130, 210,
-            rf"Planície rasa sul: $h = 0{{,}}5\,\mathrm{{m}}$ (${n_sh_bot}$ fileiras)",
+            (
+                rf"Southern shallow shelf: $h = 0.5\,\mathrm{{m}}$ (${n_sh_bot}$ rows)"
+                if is_en
+                else rf"Planície rasa sul: $h = 0{{,}}5\,\mathrm{{m}}$ (${n_sh_bot}$ fileiras)"
+            ),
             fontsize=8.2, color=PALETTE_BATHY["ink_secondary"], ha="right", va="bottom",
             bbox=dict(
                 boxstyle="square,pad=0.16",
@@ -267,8 +297,13 @@ def plot_bathymetry_fine(
         ax_map.set_ylabel(r"$y\;(\mathrm{m})$", fontsize=9.6, color=PALETTE_BATHY["ink_primary"])
 
         t_map = ax_map.set_title(
-            rf"(a) Batimetria — Malha Refinada de Casulli (${Nx} \times {Ny}$, "
-            rf"$\Delta x = \Delta y = {dx:.0f}\,\mathrm{{m}}$)",
+            (
+                rf"(a) Bathymetry — Refined Casulli Grid (${Nx} \times {Ny}$, "
+                rf"$\Delta x = \Delta y = {dx:.0f}\,\mathrm{{m}}$)"
+                if is_en
+                else rf"(a) Batimetria — Malha Refinada de Casulli (${Nx} \times {Ny}$, "
+                rf"$\Delta x = \Delta y = {dx:.0f}\,\mathrm{{m}}$)"
+            ),
             loc="left", pad=8, fontsize=10.2,
             fontweight="bold", color=PALETTE_BATHY["navy_deep"],
         )
@@ -284,12 +319,16 @@ def plot_bathymetry_fine(
         cbar.outline.set_edgecolor(PALETTE_BATHY["ink_secondary"])
         cbar.outline.set_linewidth(0.90)
         cbar.set_ticks([0.0, 0.5, 1.5, 2.5, 3.5, 5.0])
-        cbar.set_ticklabels(["0,0", "0,5", "1,5", "2,5", "3,5", "5,0"])
+        cbar.set_ticklabels(
+            ["0.0", "0.5", "1.5", "2.5", "3.5", "5.0"]
+            if is_en
+            else ["0,0", "0,5", "1,5", "2,5", "3,5", "5,0"]
+        )
         cbar.ax.tick_params(
             colors=PALETTE_BATHY["ink_secondary"], labelsize=8.3, length=3.0, width=0.8
         )
         cbar.set_label(
-            r"Profundidade $h\;(\mathrm{m})$",
+            r"Bathymetry $h\;(\mathrm{m})$" if is_en else r"Profundidade $h\;(\mathrm{m})$",
             fontsize=9.2, color=PALETTE_BATHY["ink_primary"], labelpad=6,
         )
         # Marcas nos dois patamares discretos (0,5 m e 5,0 m)
@@ -365,7 +404,7 @@ def plot_bathymetry_fine(
         ax_prof.add_patch(arr_ch)
         ax_prof.text(
             2.50, y_ch_mid + 42,
-            r"$h = 5{,}0\,\mathrm{m}$",
+            r"$h = 5.0\,\mathrm{m}$" if is_en else r"$h = 5{,}0\,\mathrm{m}$",
             fontsize=7.9, fontweight="bold", color=PALETTE_BATHY["navy_deep"],
             ha="center", va="center",
             bbox=dict(boxstyle="square,pad=0.08", facecolor="#E6F1F7", edgecolor="none", alpha=0.92),
@@ -375,7 +414,7 @@ def plot_bathymetry_fine(
         for y_sh_pos in (675.0, 2325.0):
             ax_prof.text(
                 0.72, y_sh_pos,
-                r"$h = 0{,}5\,\mathrm{m}$",
+                r"$h = 0.5\,\mathrm{m}$" if is_en else r"$h = 0{,}5\,\mathrm{m}$",
                 fontsize=8.0, fontweight="bold", color=PALETTE_BATHY["bed_edge"],
                 ha="left", va="center",
                 bbox=dict(
@@ -395,15 +434,15 @@ def plot_bathymetry_fine(
 
         ax_prof.set_xlim(-0.55, h_max_box)
         ax_prof.set_xticks([0, 0.5, 2.5, 5.0])
-        ax_prof.set_xticklabels(["0", "0,5", "2,5", "5,0"])
+        ax_prof.set_xticklabels(["0", "0.5", "2.5", "5.0"] if is_en else ["0", "0,5", "2,5", "5,0"])
         ax_prof.tick_params(left=False, labelleft=False)
         ax_prof.set_xlabel(
-            r"Profundidade $h\;(\mathrm{m})$",
+            r"Bathymetry $h\;(\mathrm{m})$" if is_en else r"Profundidade $h\;(\mathrm{m})$",
             fontsize=9.6, color=PALETTE_BATHY["ink_primary"],
         )
 
         t_prof = ax_prof.set_title(
-            r"(b) Corte $A$–$A'$ ($h(y)$)",
+            r"(b) Section $A$–$A'$ ($h(y)$)" if is_en else r"(b) Corte $A$–$A'$ ($h(y)$)",
             loc="left", pad=8, fontsize=10.2,
             fontweight="bold", color=PALETTE_BATHY["terracotta"],
         )
@@ -413,11 +452,10 @@ def plot_bathymetry_fine(
 
         fig.subplots_adjust(left=0.055, right=0.985, top=0.90, bottom=0.13)
 
-        # Salva sempre em ../figures/, sobrescrevendo execuções anteriores
-        FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+        target_dir.mkdir(parents=True, exist_ok=True)
         saved_paths = {}
         for fmt in save_formats:
-            out_path = FIGURES_DIR / f"{output_stem}.{fmt}"
+            out_path = target_dir / f"{output_stem}.{fmt}"
             save_kwargs = dict(
                 format=fmt,
                 bbox_inches="tight",

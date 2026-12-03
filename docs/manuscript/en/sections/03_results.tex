@@ -29,13 +29,13 @@ Figures~\ref{fig:spectrum-coarse} and~\ref{fig:spectrum-fine} show the complete 
 \begin{figure}[htbp]
 \centering
 \begin{subfigure}{0.48\textwidth}\centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
   \includegraphics[width=\textwidth]{swe_full_spectrum_coarse.pdf}%
 }
 \caption{Grid $40\times20$.}\label{fig:spectrum-coarse}
 \end{subfigure}\hfill
 \begin{subfigure}{0.48\textwidth}\centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/04_spectral_analysis.html#exact-reference-spectrum-and-spectral-distribution}{%
   \includegraphics[width=\textwidth]{swe_full_spectrum_fine.pdf}%
 }
 \caption{Grid $120\times60$.}\label{fig:spectrum-fine}
@@ -73,7 +73,7 @@ On the coarse grid, PCG-Jacobi reduced the median runtime from 2.910 ms to 1.831
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/05_iterative_solvers.html#final-controlled-solver-benchmark}{%
   \includegraphics[width=0.98\textwidth]{swe_final_solvers_benchmark_bars.pdf}%
 }
 \caption{Final comparison of the solvers. SSOR achieves a greater reduction in iteration count, whereas Jacobi attains the lowest effective runtime in the NumPy implementation. Source: output from the author's notebook.}
@@ -82,7 +82,7 @@ On the coarse grid, PCG-Jacobi reduced the median runtime from 2.910 ms to 1.831
 
 \subsection{Hydrodynamic simulation and audit}
 
-The integration of ten tidal cycles was run in the three configurations. The corrected stage retained PCG-Jacobi as the solver for the time advancement. The audit identified two methodological discrepancies with respect to the formulation used as a reference: (i) the boundary elevation at $t^{k+1}$ was used both for the future Dirichlet condition and for calculating the explicit depth at the open face, which should use $H^k$; (ii) the Chezy coefficient was evaluated at the arrival faces, whereas the Eulerian--Lagrangian treatment in the reference indicates that it should be evaluated at the departure points of the characteristics. The corrections were added without overwriting the baseline version.
+The integration of ten tidal cycles was run in the three configurations. The corrected stage retained PCG-Jacobi as the solver for the time advancement. The audit identified two methodological discrepancies with respect to the formulation used as a reference: (i) the boundary elevation at $t^{k+1}$ was used both for the future Dirichlet condition and for calculating the explicit depth at the open face, which should use $H^k$; (ii) the Ch\'ezy coefficient was evaluated at the arrival faces, whereas the Eulerian--Lagrangian treatment in the reference indicates that it should be evaluated at the departure points of the characteristics. The corrections were added without overwriting the baseline version.
 
 The results after the corrections are presented in Table~\ref{tab:audit}. The linear residuals remained close to $10^{-10}$, and the relative global conservation errors ranged from $9.44\times10^{-8}$ to $7.46\times10^{-7}$. The corrected minimum water depth ranged from $0.072664$ m to $0.075859$ m.
 
@@ -102,11 +102,11 @@ Fine, $\Delta t=60$ s & 0.075859 & 5.433344 & $1.00\times10^{-10}$ & $7.46\times
 \end{tabular}}
 \end{table}
 
-Comparing the baseline and corrected implementations showed differences in minimum water depth of less than $0.8$ mm. The corrected simulation also presented maximum differences between the states at 108 h and 120 h on the order of $10^{-12}$ to $10^{-11}$ for $\eta$, $u$, and $v$, indicating very tight numerical periodicity in the final cycle. Figure~\ref{fig:audit-main} records the visual comparison between the two versions; the space--time diagnosis and local balance are examined in greater depth in the \href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} section of the project website.
+Comparing the baseline and corrected implementations showed differences in minimum water depth of less than $0.8$ mm. The corrected simulation also presented maximum differences between the states at 108 h and 120 h on the order of $10^{-12}$ to $10^{-11}$ for $\eta$, $u$, and $v$, indicating very tight numerical periodicity in the final cycle. Figure~\ref{fig:audit-main} records the visual comparison between the two versions; the space--time diagnosis and local balance are examined in greater depth in the \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{Hydrodynamic Simulation} section of the project website.
 
 \begin{figure}[htbp]
 \centering
-\href{https://ederson-passos.github.io/applied-numerical-methods/pages/06_hydrodinamic_simulation.html}{%
+\href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/06_hydrodinamic_simulation.html}{%
   \includegraphics[width=0.78\textwidth]{casulli_stage58_baseline_vs_corrected_hmin.pdf}%
 }
 \caption{Time evolution of the minimum water depth in the baseline and corrected implementations for the three configurations. The corrections change the global minimum only slightly, while eliminating the identified inconsistencies. Source: output from the author's notebook.}
@@ -115,6 +115,6 @@ Comparing the baseline and corrected implementations showed differences in minim
 
 \subsection{Complementary computational results}
 
-The complementary JAX CPU stage yielded per-step runtimes of 0.00665 s (NumPy) and 0.00136 s (JAX) on the coarse grid, and 0.07978 s and 0.01466 s on the fine grid, with speedups of 4.90 and 5.44. The subsequent refinement analysis did not show a systematic reduction in error across grids for all variables; therefore, the results do not support a claim of a global order of spatial convergence. These experiments are presented in greater detail in the \href{https://ederson-passos.github.io/applied-numerical-methods/pages/07_results_discussion.html}{Complementary Computational Experiments} section of the project website and do not change the central conclusion, which focuses on the linear methods and the NumPy simulation.
+The complementary JAX CPU stage yielded per-step runtimes of 0.00665 s (NumPy) and 0.00136 s (JAX) on the coarse grid, and 0.07978 s and 0.01466 s on the fine grid, with speedups of 4.90 and 5.44. The subsequent refinement analysis did not show a systematic reduction in error across grids for all variables; therefore, the results do not support a claim of a global order of spatial convergence. These experiments are presented in greater detail in the \href{https://ederson-passos.github.io/applied-numerical-methods/en/pages/07_results_discussion.html}{Complementary Computational Experiments} section of the project website and do not change the central conclusion, which focuses on the linear methods and the NumPy simulation.
 
 \FloatBarrier
