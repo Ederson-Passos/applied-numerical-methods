@@ -17,6 +17,19 @@ LOCALE_GENERATORS = {
     "swe_boundary_conditions",
     "swe_casulli_benchmark",
     "swe_computational_architecture",
+    "swe_staggered_grid",
+    "swe_physical_domain",
+    "swe_momentum_x_meaning",
+    "swe_continuity_meaning",
+    "swe_characteristic_cone",
+    "swe_elm_vs_upwind",
+    "swe_casulli_pipeline",
+    "swe_discrete_operators",
+    "swe_linear_system_derivation",
+    "swe_five_point_stencil",
+    "swe_conjugate_gradient_flow",
+    "swe_tidal_boundary_forcing",
+    "swe_boundary_conditions_map",
 }
 
 
@@ -110,7 +123,7 @@ def build_inventory() -> str:
     header = [
         "# Scientific Figure Inventory and Localization Audit",
         "",
-        "This inventory is generated from the files currently present in the repository. The canonical figure tree is Portuguese. A file copied into a locale directory is not treated as translated. The five English families listed below have locale-aware generators; the remaining English variants are absent.",
+        "This inventory is generated from the files currently present in the repository. The canonical figure tree is Portuguese. A file copied into a locale directory is not treated as translated. Locale-aware generators write verified English variants under `figures/en/`.",
         "",
         f"- Canonical source: {source_count} exports across {logical_count} figure IDs.",
         f"- Portuguese (`pt-BR`): {pt_count} exports across {len(pt_groups)} figure IDs.",
