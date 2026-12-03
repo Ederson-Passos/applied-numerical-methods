@@ -34,7 +34,6 @@ lang: en
 website:
   title: "Semi-Implicit Shallow Water Equations"
   site-url: "https://ederson-passos.github.io/applied-numerical-methods/en/"
-  canonical-url: true
   repo-url: "https://github.com/Ederson-Passos/applied-numerical-methods"
   repo-actions: [source]
   description: "Numerical Methods, Sparse Linear Systems and Hydrodynamic Simulation — Casulli (1990) 2D Shallow Water Equations (PPGMap / UFRGS)."
